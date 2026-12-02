@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseChord, pretty, degreeInterval, family } from '../src/theory.js';
+import { parseChord, pretty, degreeInterval, family, arpMidis } from '../src/theory.js';
 
 const iv = (label, d, o) => degreeInterval(parseChord(label), d, o);
 
@@ -85,4 +85,11 @@ test('pretty turns written-out qualities into lead-sheet symbols', () => {
   assert.equal(pretty('Bdim7'), 'B°7');
   assert.equal(pretty('Cmaj7'), 'CΔ7');
   assert.equal(pretty('Dmin7'), 'Dm7');
+});
+
+test('arpMidis: the digits as notes — 1 3 5 7 above the root, 9 11 13 an octave higher', () => {
+  const c = parseChord('Cmaj9');
+  assert.deepEqual(arpMidis(c, [1, 3, 5, 7, 9]), [60, 64, 67, 71, 74]);
+  assert.deepEqual(arpMidis(parseChord('F7b9'), [9, 7, 1]), [53 + 13, 53 + 10, 53]);
+  for (const l of ['Bb-9', 'E7#5', 'Ah7', 'Db^7']) for (const m of arpMidis(parseChord(l), [1, 3, 5, 7, 9, 11, 13])) assert.ok(m >= 53 && m <= 86, `${l}: ${m}`);
 });

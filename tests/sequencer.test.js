@@ -92,3 +92,27 @@ test('odd meters: bar numbers and beat-in-bar', () => {
   assert.deepEqual(r.map(b => b.bib), [0, 1, 2, 3, 4, 0, 1, 2, 3, 4]);
   assert.equal(r[5].barNo, 2);
 });
+
+// --- plan(): where the coming arpeggio slots fall, without advancing ---
+test('plan() lists the slots of the lap and leaves the sequencer where it was', () => {
+  const meter = { num: 4, den: 4 };
+  const ev = layout([{ label: 'C', bars: 1 }, { label: 'F', bars: 2 }, { label: 'G', bars: 1 }], meter);
+  const cfg = { loop: 'all', range: null, change: 'chord', every: 1, syncChord: true, laps: 'new' };
+  const s = new Sequencer({ meter, events: ev }, () => cfg);
+  s.reset(0);
+  assert.deepEqual(s.plan(), [{ k: 0, i: 0, n: 0 }, { k: 1, i: 1, n: 1 }, { k: 2, i: 2, n: 3 }]);
+  assert.equal(s.k, -1);                                   // untouched
+  // the real run produces the same slots in the same places
+  const seen = [];
+  for (let b = 0; b < 16; b++) { const x = s.step(b, 1); for (const c of x.changes) seen.push({ k: c.k, i: x.evIdx, n: x.barNo - 1 }); if (b === 5) assert.deepEqual(s.plan(true).map(e => e.k), [3, 4, 5]); }
+  assert.deepEqual(seen.slice(0, 3), [{ k: 0, i: 0, n: 0 }, { k: 1, i: 1, n: 1 }, { k: 2, i: 2, n: 3 }]);
+  assert.deepEqual(s.plan().map(e => e.k), [3, 4, 5]);     // exactly at the wrap: the lap that starts now
+  // every bar a new arpeggio: the two-bar chord gets two slots, the second on its second bar
+  cfg.change = 'bars'; s.reset(0);
+  assert.deepEqual(s.plan(), [{ k: 0, i: 0, n: 0 }, { k: 1, i: 1, n: 1 }, { k: 2, i: 1, n: 2 }, { k: 3, i: 2, n: 3 }]);
+  // repeating laps start again from slot 0; without a loop there is no next lap
+  cfg.laps = 'repeat'; s.reset(0); s.step(0, 1);
+  assert.deepEqual(s.plan(true).map(e => e.k), [0, 1, 2, 3]);
+  cfg.loop = 'off'; s.reset(0);
+  assert.deepEqual(s.plan(true), []);
+});
