@@ -18,3 +18,4 @@ Third-party material included in this repository keeps its own license:
 Third-party material fetched when the app is built (tools/sounds.py), not stored in this repository:
 - Double bass samples by D. Smolken (sfzinstruments/dsmolken.double-bass): CC0.
 - Salamander Grand Piano by Alexander Holm (sfzinstruments/SalamanderGrandPiano): CC BY 3.0.
+- Vibraphone samples from the MusyngKite soundfont (gleitz/midi-js-soundfonts): CC BY-SA 3.0.

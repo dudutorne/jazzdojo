@@ -71,6 +71,12 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
 - **Harmonia:** els voicings són inversions tancades i drop 2, sense novenes menors entre veus. Quan un acord dura, es
   desplega cap amunt o cap avall amb passos petits en lloc de repetir la mateixa posició, i de tant en tant fa un
   acord sec (curt).
+- **Escolta l'arpegi:** un vibràfon toca l'arpegi de cada moment sobre l'acord, una vegada des del primer temps (després calla fins al següent; les notes que no hi caben no sonen), amb la figura triada (negra,
+  corxera amb punt, corxera, semicorxera amb punt o semicorxera): tocar una figura l'engega, tornar-la a tocar l'atura. Les corxeres van amb el swing de la banda. Té el seu
+  volum al mesclador.
+- **Partitura gran:** segueix la música (també la de la pestanya Acords), la lupa la fa més petita o més gran fins que
+  hi cap sencera, i «Digitació» escriu els arpegis sobre els acords: el que toca ara, amb la mateixa antelació que els
+  números grans, o tots de cop. En bucle amb arpegis nous a cada volta, els de la volta següent surten un compàs abans.
 - **Bateria:** va un pas per sobre del nivell: a Normal toca el groove més ric, i a Alta afegeix notes fantasma en
   tresets, redobles més llargs i diàlegs entre caixa i bombo.
 - **Harmonia per estil:** en canviar d'estil, la bossa passa a guitarra i el pop, el swing i la balada a piano.
@@ -170,6 +176,7 @@ python3 tools/logo.py <Saira-Black.ttf> <Saira-SemiBold.ttf> public/icons
 ## Crèdits i llicències
 
 - **App i codi:** © 2026 Edu Torné, llicència [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): es pot compartir i adaptar citant l'autor, sense ús comercial i amb la mateixa llicència.
+- **Vibràfon:** MusyngKite, de [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), llicència CC BY-SA 3.0.
 - **Contrabaix:** [D. Smolken Double Bass](https://github.com/sfzinstruments/dsmolken.double-bass), llicència CC0.
 - **Piano:** [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), d'Alexander Holm,
   llicència [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Les mostres s'han convertit a mono, s'han retallat
