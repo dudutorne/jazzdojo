@@ -67,7 +67,7 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 @media (max-width:420px){ .brand .word{display:none} }
 
 .layout{max-width:1200px;margin:0 auto;display:grid;gap:16px;grid-template-columns:1fr}
-@media (min-width:920px){ .layout{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:start} .panel{position:sticky;top:var(--toph, 0px);max-height:calc(100vh - 108px - var(--toph, 0px));overflow:auto} .panel .pane{gap:14px;padding:14px 16px} .panel .field{gap:6px} }
+@media (min-width:920px){ .layout{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:start} .panel{position:sticky;top:var(--toph, 0px);max-height:calc(100vh - 96px - var(--toph, 0px));overflow:auto} .panel .pane{gap:14px;padding:14px 16px} .panel .field{gap:6px} }
 
 /* exercise title on the practice screen */
 .exhead{display:flex;align-items:center;gap:12px;background:transparent;border:0;border-left:4px solid var(--accent);border-radius:0 10px 10px 0;padding:6px 10px 6px 14px;text-align:left;width:100%;min-width:0;color:var(--ink);cursor:pointer;transition:background-color .2s ease}
@@ -153,6 +153,11 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 
 /* panel */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;min-width:0}
+/* chart pane: the big-chart button is a small icon in the top right corner, so the chart starts right at the top */
+#pane-str{position:relative;padding-top:12px}
+.bigbtn{position:absolute;top:6px;right:8px;width:32px;height:32px;padding:0;justify-content:center;z-index:1}
+.bigbtn .ico{width:16px;height:16px}
+#pane-str .score{padding-right:34px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);position:sticky;top:var(--tabtop, 0px);background:var(--surface);border-radius:20px 20px 0 0;z-index:2}
 @media (max-width:919px){ .tabs{--tabtop:var(--toph, 0px)} }
 .tabs button{background:none;border:0;padding:14px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
@@ -408,7 +413,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     </div>
 
     <div class="pane" id="pane-str" hidden>
-      <div class="row"><button class="pill" id="bigBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Partitura gran</button></div>
+      <button class="pill round bigbtn" id="bigBtn" aria-label="Partitura gran" title="Partitura gran"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="score" id="grid"></div>
     </div>
   </aside>
