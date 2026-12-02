@@ -104,16 +104,17 @@ const EN = {
   'Tria aquí el fitxer .html o enganxa l\'enllaç': 'Pick the .html file here or paste the link', 'a la caixa.': 'into the box.',
   'Fitxer exportat d\'iReal Pro': 'File exported from iReal Pro', '…o enganxa aquí l\'enllaç irealb://…': '…or paste the irealb://… link here',
   'Escriu els acords': 'Write the chords',
-  'Cada | és un compàs; dos acords dins un compàs es reparteixen el temps; % repeteix l\'acord anterior.':
-    'Each | is a bar; two chords in one bar share it; % repeats the previous chord.',
+  'Cada | és un compàs; dos acords dins un compàs es reparteixen el temps; % repeteix l\'acord anterior. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
+    'Each | is a bar; two chords in one bar share it; % repeats the previous chord. Half-diminished: Ch or Cm7b5 (with ♭9: Chb9).',
   'Crea l\'exercici a partir del text': 'Create the exercise from the text',
   'Crea un exercici per cicles': 'Create an exercise from cycles',
   'Tipus d\'acord, en l\'ordre que els vols tocar': 'Chord types, in the order you want to play them',
   'Moviment': 'Movement', 'Comença a': 'Start on', 'Compassos per acord': 'Bars per chord', 'Compàs': 'Time signature',
   'Crea l\'exercici': 'Create the exercise',
   'Edita l\'exercici': 'Edit the exercise', 'Cancel·la': 'Cancel', 'Nom': 'Name',
-  'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps.':
-    'Each | is a bar. % repeats the previous chord. Two chords in one bar share it.',
+  'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
+    'Each | is a bar. % repeats the previous chord. Two chords in one bar share it. Half-diminished: Ch or Cm7b5 (with ♭9: Chb9).',
+  'Edita els acords': 'Edit the chords',
   'Tonalitat': 'Key', 'Dificultat (cinturó)': 'Difficulty (belt)', 'Objectius': 'Goals', 'Desa': 'Save', 'Desa com a còpia': 'Save as a copy',
   'p. ex. C, totes': 'e.g. C, all', 'totes': 'all', 'Sense nom': 'Untitled',
   'separats per comes: extensions, cicle de quartes, dominants alterats': 'comma-separated: extensions, cycle of fourths, altered dominants',
@@ -209,16 +210,17 @@ const ES = {
   'Tria aquí el fitxer .html o enganxa l\'enllaç': 'Elige aquí el archivo .html o pega el enlace', 'a la caixa.': 'en la caja.',
   'Fitxer exportat d\'iReal Pro': 'Archivo exportado de iReal Pro', '…o enganxa aquí l\'enllaç irealb://…': '…o pega aquí el enlace irealb://…',
   'Escriu els acords': 'Escribe los acordes',
-  'Cada | és un compàs; dos acords dins un compàs es reparteixen el temps; % repeteix l\'acord anterior.':
-    'Cada | es un compás; dos acordes en un compás se reparten el tiempo; % repite el acorde anterior.',
+  'Cada | és un compàs; dos acords dins un compàs es reparteixen el temps; % repeteix l\'acord anterior. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
+    'Cada | es un compás; dos acordes en un compás se reparten el tiempo; % repite el acorde anterior. Semidisminuido: Ch o Cm7b5 (con ♭9: Chb9).',
   'Crea l\'exercici a partir del text': 'Crear el ejercicio a partir del texto',
   'Crea un exercici per cicles': 'Crear un ejercicio por ciclos',
   'Tipus d\'acord, en l\'ordre que els vols tocar': 'Tipos de acorde, en el orden en que los quieres tocar',
   'Moviment': 'Movimiento', 'Comença a': 'Empieza en', 'Compassos per acord': 'Compases por acorde', 'Compàs': 'Compás',
   'Crea l\'exercici': 'Crear el ejercicio',
   'Edita l\'exercici': 'Editar el ejercicio', 'Cancel·la': 'Cancelar', 'Nom': 'Nombre',
-  'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps.':
-    'Cada | es un compás. % repite el acorde anterior. Dos acordes en un compás se reparten el tiempo.',
+  'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
+    'Cada | es un compás. % repite el acorde anterior. Dos acordes en un compás se reparten el tiempo. Semidisminuido: Ch o Cm7b5 (con ♭9: Chb9).',
+  'Edita els acords': 'Editar los acordes',
   'Tonalitat': 'Tonalidad', 'Dificultat (cinturó)': 'Dificultad (cinturón)', 'Objectius': 'Objetivos', 'Desa': 'Guardar', 'Desa com a còpia': 'Guardar como copia',
   'p. ex. C, totes': 'p. ej. C, todas', 'totes': 'todas', 'Sense nom': 'Sin nombre',
   'separats per comes: extensions, cicle de quartes, dominants alterats': 'separados por comas: extensiones, ciclo de cuartas, dominantes alterados',

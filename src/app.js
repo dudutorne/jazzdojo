@@ -52,6 +52,13 @@ const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).sli
 const DEFAULT_IREAL = 'irealb://Acordes%209%20Y%20b9%201=Pierdomenico%20Ariel==Tango=C==1r34LbKcu7L9%5EBZ4C%5E9LZL9%5EbDZL9%5EbAZL%5E9bEZL9%5EbBZL9%5EFZGb%5E9L5TA%2A%5BL9bDZZA%5E9LL9bEZL9bBZL9FZ9LCB%2A%5B%209%5EGZL9%5EDZZAb9LL9%5EEZbEZL9ZB9LZL9b7FZL9b7CC%2A%5B%20%5D9GZL9DZL9AZL9EZBb7bL9bGZZL9b7Ab7b97AZL9b7EZL9b7BLZ9b7bGZL9b7bDZLb9LZDZL9b7%2DBZL9%5B%2ADC%2D9%2DbDZL9%2DbAZL9%2DEbZL9%2DbBZL9%2DFZL9LZGb%2D%209b7GDZLhb9LZA%2DEZLhbBZLhFZLhC%2AA%7B%5D%209%2DGZL9%2DDZL9bhLZA%2DEZL95%237bBbhLZBFZL5%237CB%2A%7B%7D%20hGLZhDZLhAZLhEZL%2Ch7%235LZGZLhb7DZL5%235LZA5%237EZL5%237BZL5%23b7GZL5%237bDZL5%237bLZA7%237bEZL%5E%2DbDZ7%235%20%7DAZL9%5E%2DbEZL9%5E%2DbZBL9%5E%2DFZL9%5E%2DCC%2A%5Bb%2D%5E9LGZL5%239LZGb%2D%5E9LZB%2D%5E9LZE%2D%5E9LZA%2D%5E9LZD%2D%5E9LZG%2D%5E9%20%5D%20=Latin%2DBrazil%3A%20Bossa%20Electric=60=1';
 function defaultExercise() {
   const s = parseIReal(DEFAULT_IREAL)[0];
+  // the half-diminished chords go round the cycle twice: the first time plain (with the 9), the second time with the ♭9
+  const seen = new Set();
+  for (const e of s.events) {
+    const m = /^([A-G][b#]?)h$/.exec(e.label || '');
+    if (!m) continue;
+    if (seen.has(m[1])) e.label = m[1] + 'hb9'; else seen.add(m[1]);
+  }
   return { ...s, id: 'demo0', title: 'Cicle de quartes · tots els acords de 9 i ♭9', style: 'swing', level: 'blanc', goals: ['cicle de quartes', 'extensions'], key: 'totes' };
 }
 function seedLibrary() {
@@ -92,6 +99,13 @@ if (S.v < 11) { S.listen = true; S.arpDur = 0.5; S.v = 11; }
 if (S.v < 12) { S.bigZoom = 1.3225; S.bigDig = true; S.bigAll = false; delete S.hideNames; S.v = 12; }
 // v13: the arpeggio a little louder by default
 if (S.v < 13) { if (S.vol.arp === 0.6) S.vol.arp = 0.65; S.v = 13; }
+// v14: the default exercise's second round of half-diminished chords is ♭9; it opens again by default
+if (S.v < 14) {
+  const d = library.find(x => x.id === 'demo0'), fresh = defaultExercise();
+  if (d && d.events.length === fresh.events.length && d.events.every((e, i) => e.label === fresh.events[i].label.replace(/hb9$/, 'h'))) { d.events = fresh.events; store.set('jd.library', library); }
+  if (d) S.songId = 'demo0';
+  S.v = 14;
+}
 S.complexity = S.complexity < 0.35 ? 0.2 : S.complexity <= 0.7 ? 0.5 : 1;
 const saveLib = () => store.set('jd.library', library);
 
@@ -723,6 +737,7 @@ audio.setVolumes(S.vol);
 $('meterSel').onchange = e => { stop(); song.meter = parseMeter(e.target.value); saveLib(); buildSeq(); restAll(); renderAll(); };
 $('groupSel').onchange = e => { song.meter = { ...song.meter, groups: e.target.value.split(',').map(Number) }; saveLib(); if (seq) seq.song.meter = song.meter; renderHead(); };
 $('bigBtn').onclick = () => { $('bigScore').hidden = false; renderGrid(); };
+$('editBtn').onclick = () => openEditor(song.id);
 $('bigClose').onclick = () => { $('bigScore').hidden = true; };
 $('bigDig').onclick = () => { S.bigDig = !S.bigDig; saveS(); renderGrid(); };
 $('bigAll').onclick = () => { S.bigAll = !S.bigAll; saveS(); renderGrid(); };
@@ -870,8 +885,11 @@ let toastT = 0;
 {
   const top = document.querySelector('.top');
   const setH = () => document.documentElement.style.setProperty('--toph', (top.offsetParent ? top.offsetHeight : 0) + 'px');
-  setH(); window.addEventListener('resize', setH);
-  if (window.ResizeObserver) new ResizeObserver(setH).observe(top);
+  // (and the height of the panel tabs, for the chart icons that stay just under them)
+  const tabs = document.querySelector('.tabs');
+  const setT = () => document.documentElement.style.setProperty('--tabsh', tabs.offsetHeight + 'px');
+  setH(); setT(); window.addEventListener('resize', () => { setH(); setT(); });
+  if (window.ResizeObserver) { new ResizeObserver(setH).observe(top); new ResizeObserver(setT).observe(tabs); }
 }
 /* Side by side (wide screens), the stage card and the Arpegis panel share one height: the shorter one grows
    to match. Mix and Acords are much longer, so they are left alone. */
