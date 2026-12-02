@@ -659,6 +659,21 @@ $('playBtn').onclick = play;
 function stopToStart() {
   stop();
   if (UI.start !== 0 || UI.sel != null) { UI.start = 0; UI.sel = null; savePrefs(); renderGrid(); restAll(); }
+  scoreToTop();
+}
+/** Shows the beginning of the chart again (the panel's chart and the big one), where the next ▶ starts. */
+function scoreToTop() {
+  follow.grid = follow.big = null;
+  if (!$('bigScore').hidden) $('bigScore').scrollTo({ top: 0, behavior: 'smooth' });
+  if ($('pane-str').hidden) return;
+  const panel = document.querySelector('.panel');
+  const inPanel = getComputedStyle(panel).overflowY !== 'visible' && panel.scrollHeight > panel.clientHeight + 1;
+  if (inPanel) panel.scrollTo({ top: 0, behavior: 'smooth' });
+  else {
+    // phone: the page scrolls; bring the top of the panel (tabs + first line of the chart) just under the top bar
+    const y = panel.getBoundingClientRect().top + window.scrollY - (document.querySelector('.top').offsetHeight || 0);
+    if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
 }
 $('stopBtn').onclick = stopToStart;
 $('restartBtn').onclick = restart;
