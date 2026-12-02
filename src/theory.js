@@ -91,6 +91,13 @@ export function degreeInterval(chord, deg, opts = {}) {
   return chord.iv[map[deg] || deg] ?? 0;
 }
 
+/** MIDI notes of an arpeggio (a list of degrees) over a chord: the root in the octave from `lo` up, 3 5 7 above it and
+ *  9 11 13 in the next octave, so the line has the shape the digits suggest. */
+export function arpMidis(chord, degs, opts = {}, lo = 53) {
+  const root = lo + (((chord.root - lo) % 12) + 12) % 12;
+  return degs.map(d => root + degreeInterval(chord, d, opts) + (d >= 9 ? 12 : 0));
+}
+
 /** Spells a chord degree with the right letter: C7's 7 is B♭ (not A♯). Double sharps/flats are simplified (E7♯9's ♯9 → G). */
 export function spellDegree(chord, deg, opts = {}) {
   const L = 'CDEFGAB', NAT = [0, 2, 4, 5, 7, 9, 11];

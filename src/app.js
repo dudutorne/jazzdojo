@@ -1,9 +1,9 @@
 // JazzDojo app: state, persistence, scheduling loop and UI wiring.
-import { parseChord, pretty, chordParts, spellDegree, family, FLATS, DEGREES } from './theory.js';
+import { parseChord, pretty, chordParts, spellDegree, arpMidis, family, FLATS, DEGREES } from './theory.js';
 import { parseIReal, parseTextChords, eventsToText, generateCycle, cycleRoots, QUALS, CYCLES } from './ireal.js';
 import { ArpEngine } from './arps.js';
 import { Sequencer, layout } from './sequencer.js';
-import { Groove } from './groove.js';
+import { Groove, swingRatio } from './groove.js';
 import { METERS, GROUPINGS, groupsOf, meterGrid, groupLabel } from './meter.js';
 import { AudioEngine } from './audio.js';
 import { getLang, setLang, startI18n, LANGS, LANG_NAMES } from './i18n.js';
@@ -22,7 +22,8 @@ const DEF = {
   degrees: [1, 3, 5, 7, 9], len: 5, source: 'random', order: 'shuffle',
   sets: [{ id: 'set1', name: 'Bàsics', text: '13579, 53971, 97531, 35791, 1357, 7531' }], setId: 'set1',
   change: 'chord', every: { beats: 2, bars: 2 }, syncChord: true, laps: 'new',
-  leadBeats: 2, harmonyPop: 'piano', countBars: 1, complexity: 0.5, harmony: 'piano', theme: 'dark', vol: { bass: 0.35, drums: 0.7, comp: 0.6, master: 0.85 },
+  leadBeats: 2, harmonyPop: 'piano', countBars: 1, complexity: 0.5, harmony: 'piano', theme: 'dark', vol: { bass: 0.35, drums: 0.7, comp: 0.6, arp: 0.6, master: 0.85 },
+  listen: false, arpDur: 0.5, bigDig: false, bigAll: false, bigZoom: 1,
   songId: null, songPrefs: {}, hideNames: false,
 };
 const S = Object.assign({}, DEF, store.get('jd.settings', {}));
@@ -158,7 +159,7 @@ async function play() {
   seq.reset(UI.start);
   P.slotChord = {};
   P.slotChord[0] = seq.E[seq.ev].chord;
-  Object.assign(P, { playing: true, paused: false, vis: [], endAt: 0 });
+  Object.assign(P, { playing: true, paused: false, vis: [], endAt: 0, plan: null, planNext: null, lapShown: false });
   const m = song.meter, spb = 60 / tempo();
   let t = audio.now + 0.12;
   const bars = S.countBars || 0;
@@ -184,7 +185,8 @@ function stop() {
   audio.endSession();
   if (audio.ctx && audio.ctx.state === 'suspended') audio.resume();
   const was = P.playing;
-  Object.assign(P, { playing: false, paused: false, vis: [], bar: null });
+  Object.assign(P, { playing: false, paused: false, vis: [], bar: null, plan: null });
+  follow.grid = follow.big = null;
   wake(false);
   if (was) arps.reset();
   if (song) restAll();
@@ -198,7 +200,7 @@ async function restart() {
   arps.reset();
   seq.reset(UI.start);
   P.slotChord = { 0: seq.E[seq.ev].chord };
-  P.vis = [];
+  P.vis = []; P.plan = null; follow.grid = follow.big = null;
   P.next = audio.now + 0.08;
   setPlayIcon();
 }
@@ -208,8 +210,16 @@ function tick() {
   if (seq.done) { if (now > P.endAt) stop(); return; }
   while (P.next < now + 0.15 && !seq.done) {
     const spb = 60 / tempo();
+    // where this lap's arpeggios fall on the chart: worked out at the start, on every new lap and when the settings change
+    if (!P.plan || seq.k < 0 || seq.justWrapped || seq.forceSlot) {
+      const cur = seq.k >= 0 && !seq.justWrapped && !seq.forceSlot ? P.schedCur : null;
+      P.plan = seq.plan();
+      if (cur && !(P.plan[0] && P.plan[0].k === cur.k)) P.plan.unshift(cur);
+      P.planNext = null; P.lapShown = false;
+    }
+    const rem = seq.lapRemaining();
     const b = seq.step(P.next, spb);
-    onBeat(b);
+    onBeat(b, rem);
     P.next += spb;
     if (b.done) {
       // the end: one hit of the exercise's first chord on the next downbeat, left to ring
@@ -224,14 +234,31 @@ function tick() {
     }
   }
 }
-function onBeat(b) {
+function onBeat(b, lapRem = Infinity) {
   // which chord each arpeggio slot belongs to (for "only written degrees" and note names)
   for (const c of b.changes) {
     P.slotChord[c.k] = b.ev.chord;
     if (S.change === 'chord' && b.nextEv) P.slotChord[c.nextK] = b.nextEv.chord;
     arpAt(c.k); arpAt(c.nextK);
     const k = c.k, nk = c.nextK;
-    P.vis.push({ t: c.t, f: () => showArp(k, nk, true) });
+    // the same slot on the chart, and the one that follows it (on the next lap if this is the last one)
+    const plan = P.plan || [];
+    const cur = plan.find(e => e.k === k && e.i === b.evIdx) || { k, i: b.evIdx, n: b.barNo - 1 };
+    P.schedCur = cur;
+    let nxt = plan[plan.indexOf(cur) + 1] || null;
+    if (!nxt && plan.indexOf(cur) >= 0 && UI.loop !== 'off') nxt = (P.planNext ||= seq.plan(true))[0] || null;
+    P.vis.push({ t: c.t, f: () => {
+      if (P.dg.base !== plan) { P.dg.base = plan; P.dg.show = plan; }
+      P.dg.cur = cur; P.dg.nxt = nxt;
+      showArp(k, nk, true);
+    } });
+  }
+  // all the digits on the chart: a little before a new lap they change to the ones of that lap
+  const ahead = Math.max(song.meter.num, Math.ceil(S.leadBeats));
+  if (UI.loop !== 'off' && !P.lapShown && lapRem <= ahead && lapBeats() > 2 * ahead) {
+    P.lapShown = true;
+    const nx = (P.planNext ||= seq.plan(true));
+    P.vis.push({ t: b.t + 1e-4, f: () => { P.dg.show = nx; paintDigits(); } });
   }
   // one line of digits: it switches to the next arpeggio `leadBeats` beats (0, 0.5, 1…) before the change
   const L = S.leadBeats;
@@ -239,13 +266,28 @@ function onBeat(b) {
     const d = (b.slotLen - b.inSlot) - L;          // beats from this beat to the moment of switching
     if ((d >= 0 && d < 1) || (b.inSlot === 0 && d < 0)) {
       const k = b.k;
-      P.vis.push({ t: b.t + Math.max(0, d) * b.spb + 1e-4, f: () => { if (P.k === k) showUpcoming(); } });
+      // when the next arpeggio comes with a new chord, the chord help lights that chord up too (it moves to the front on its downbeat)
+      const newChord = !!b.nextEv && (b.slotLen - b.inSlot) === (b.ev.beats - b.bi);
+      P.vis.push({ t: b.t + Math.max(0, d) * b.spb + 1e-4, f: () => { if (P.k === k) { P.upChord = newChord; showUpcoming(); } } });
     }
   }
   const chordOnly = b.chordStart && !b.changes.some(c => Math.abs(c.t - b.t) < 1e-6);
   const info = { evIdx: b.evIdx, bar: b.barNo, lap: b.lap, inSlot: b.inSlot, slotLen: b.slotLen, up: b.upcoming, chordOnly };
   P.vis.push({ t: b.t, f: () => onBeatVisual(info) });
   const st = style(), snd = sounds();
+  // "Escolta l'arpegi": the arpeggio of this slot on vibraphone, in the chosen note value. It starts on the first beat of
+  // the slot (never early: the anticipation on screen is only time to think), plays once and then rests until the next
+  // one; notes that don't fit before the slot ends are left out
+  if (S.listen && b.ev.chord && b.slotLen) {
+    const mids = arpMidis(b.ev.chord, arpAt(b.k), arpOpts()), d = S.arpDur;
+    const sw = d === 0.5 && song.meter.den === 4 ? swingRatio(st, tempo()) : 0.5;   // plain eighths swing with the band
+    for (let j = Math.ceil(b.inSlot / d - 1e-9); j < mids.length && j * d < b.inSlot + 1 - 1e-9 && j * d < b.slotLen - 1e-9; j++) {
+      let off = j * d - b.inSlot;
+      if (Math.abs(off - 0.5) < 1e-6) off = sw;
+      const first = j === 0;
+      audio.play({ kind: 'arp', midi: mids[j], t: b.t + off * b.spb, dur: Math.max(0.25, d * b.spb * 1.6), v: first ? 0.8 : 0.62 });
+    }
+  }
   for (const n of groove.beat(b, { style: st, meter: song.meter, harmony: harmonyFamily(), tempo: tempo(), complexity: S.complexity })) {
     if (n.kind === 'bass') n.inst = snd.bass;
     else if (n.kind === 'chord') n.inst = snd.harmony;
@@ -270,11 +312,74 @@ function rowsW(list) { UI.tileW = Math.max(UI.tileW || 3.74, ...list.map(tilesW)
 /** One line of digits. It shows slot k (first digit in red) and switches to the next arpeggio a little before
  *  the change (`leadBeats`). Short ordered lists of own patterns are shown as fixed rows instead. */
 function showArp(k, nk) {
-  P.k = k; P.nextK = nk; P.upcoming = false;
+  P.k = k; P.nextK = nk; P.upcoming = false; P.upChord = false;
   renderRows();
   if (UI.help) renderHelp();
+  paintDigits();
 }
-function showUpcoming() { P.upcoming = true; renderRows(); }
+function showUpcoming() { P.upcoming = true; renderRows(); if (UI.help) renderHelp(); paintDigits(); }
+const lapBeats = () => { const [a, b] = seq.region(); let n = 0; for (let i = a; i <= b; i++) n += seq.E[i].beats; return n; };
+
+/* ---------------- the big chart: digits above the chords, following the music ---------------- */
+/** Writes the arpeggio digits above the chords of the big chart: only the one in play (it moves to the next chord with
+ *  the same anticipation as the big digits), or all of them. Entries are slots from Sequencer.plan(). */
+function paintDigits() {
+  const g = $('bigGrid');
+  g.classList.toggle('dig', !!S.bigDig);
+  const on = S.bigDig && !$('bigScore').hidden && P.dg;
+  if (!on) { g.querySelectorAll('.dg').forEach(x => x.remove()); g._dg = null; return; }
+  const tgt = P.upcoming ? P.dg.nxt : P.dg.cur;
+  const list = S.bigAll ? (P.dg.show || []) : (tgt ? [tgt] : []);
+  const same = (a, b) => !!a && !!b && a.k === b.k && a.i === b.i && a.n === b.n;
+  // all of them already written: only the highlight moves
+  if (S.bigAll && g._dg === list) { g.querySelectorAll('.dg').forEach((el, j) => el.classList.toggle('cur', same(list[+el.dataset.j], tgt))); return; }
+  g.querySelectorAll('.dg').forEach(x => x.remove());
+  const jobs = list.map((e, j) => ({ e, j, cell: g.querySelector(`.cell[data-i="${e.i}"][data-n="${e.n}"]`) })).filter(x => x.cell);
+  for (const x of jobs) { x.left = x.cell.offsetLeft; x.room = x.cell.offsetWidth - 2; }
+  for (const x of jobs) {
+    const el = x.el = document.createElement('span');
+    el.className = 'dg' + (same(x.e, tgt) ? ' cur' : '');
+    el.dataset.j = x.j;
+    el.textContent = arpAt(x.e.k).join(' ');
+    el.style.left = x.left + 'px';
+    x.cell.parentNode.appendChild(el);
+  }
+  if (jobs.length) {
+    const fs = parseFloat(getComputedStyle(jobs[0].el).fontSize);
+    for (const x of jobs) x.w = x.el.offsetWidth;
+    for (const x of jobs) if (x.w > x.room && x.room > 0) x.el.style.fontSize = Math.max(fs * 0.5, fs * x.room / x.w).toFixed(1) + 'px';
+  }
+  g._dg = S.bigAll ? list : null;
+}
+/** Keeps the line being played in view (chart in the panel and big chart): when the music reaches a line whose next
+ *  line doesn't fit on screen, the chart scrolls so that line goes to the top. */
+const follow = { grid: null, big: null };
+function followScore(i, n) {
+  const botB = document.querySelector('.transport').getBoundingClientRect().top;
+  for (const key of ['big', 'grid']) {
+    const big = key === 'big', g = $(big ? 'bigGrid' : 'grid');
+    if (!g.offsetParent || (!big && !$('bigScore').hidden)) { follow[key] = null; continue; }
+    const cell = g.querySelector(`.cell[data-i="${i}"][data-n="${n}"]`), line = cell && cell.closest('.sline');
+    if (!line || line === follow[key]) continue;
+    follow[key] = line;
+    // what scrolls: the big chart itself; in the panel, the panel when it has its own scroll (wide screens), else the page
+    const panel = document.querySelector('.panel');
+    const inPanel = !big && getComputedStyle(panel).overflowY !== 'visible' && panel.scrollHeight > panel.clientHeight + 1;
+    const scroller = big ? $('bigScore') : inPanel ? panel : window;
+    let topB, bot = botB;
+    if (big) topB = document.querySelector('.bshead').getBoundingClientRect().bottom;
+    else {
+      const pr = panel.getBoundingClientRect();
+      topB = Math.max(0, document.querySelector('.top').getBoundingClientRect().bottom, inPanel ? pr.top : 0);
+      if (inPanel) bot = Math.min(bot, pr.bottom);
+      const tabs = document.querySelector('.tabs').getBoundingClientRect();
+      if (tabs.top <= topB + 2 && tabs.bottom > topB) topB = tabs.bottom;          // the tabs are stuck at the top
+    }
+    const lr = line.getBoundingClientRect(), nr = (line.nextElementSibling || line).getBoundingClientRect();
+    const pad = lr.height * (S.bigDig && big ? 1.15 : 0.75);   // room for section letters and digits above the line
+    if (lr.top - pad < topB || nr.bottom > bot) scroller.scrollBy({ top: lr.top - pad - topB, behavior: 'smooth' });
+  }
+}
 function renderRows() {
   const box = $('rows');
   const fixed = arps.fixedRows();
@@ -307,6 +412,7 @@ function onBeatVisual(i) {
   renderDots(i.inSlot, i.slotLen, song.meter.num);
   P.pos = i;
   if (i.up) { P.up = i.up; highlightCell(i.evIdx); }
+  followScore(i.evIdx, i.bar - 1);
   if (i.chordOnly && S.change !== 'chord') {
     const f = $('chordFlash'); f.classList.add('on'); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), 650);
   }
@@ -319,6 +425,11 @@ function restAll() {
   P.slotChord = { 0: seq.E[i].chord };
   if (S.change === 'chord') { const n = seq.nextIdx(i); if (n >= 0) P.slotChord[1] = seq.E[n].chord; }
   P.up = seq.upcoming(i); P.pos = null; P.shownKey = null;
+  { // the chart digits at rest: the lap that would start now
+    const s0 = new Sequencer(seq.song, seqCfg); s0.reset(UI.start);
+    const plan = s0.plan();
+    P.dg = { base: plan, show: plan, cur: plan[0] || null, nxt: plan[1] || null };
+  }
   showArp(0, 1);
   $('countLbl').textContent = '';
   $('progress').innerHTML = '';
@@ -330,12 +441,15 @@ function renderHelp() {
   const up = P.up || seq.upcoming(seq.startIndex(UI.start));
   $('chickenChk').checked = !!S.chicken;
   $('chordView').classList.toggle('chick', !!S.chicken);
+  // the highlight goes with the digits: once they show the next arpeggio (the anticipation), the next chord lights up
+  // where it is; on its first beat the row moves on and it becomes the first one
+  const hi = P.upcoming && P.upChord && up[1] != null && up[1] >= 0 ? 1 : 0;
   $('chordView').innerHTML = up.map((ix, j) => {
     if (ix == null || ix < 0) return `<div class="c"><div class="n">—</div></div>`;
     const ev = seq.E[ix];
-    // "chicken mode": also spell out the notes of the current arpeggio
-    const notes = S.chicken && j === 0 && ev.chord ? arpAt(P.k).map(d => spellDegree(ev.chord, d, arpOpts())).join(' ') : '';
-    return `<div class="c ${j === 0 ? 'cur' : ''}"><div class="n">${esc(pretty(ev.label))}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
+    // "chicken mode": also spell out the notes of the arpeggio on screen
+    const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(ev.chord, d, arpOpts())).join(' ') : '';
+    return `<div class="c ${j === hi ? 'cur' : ''}"><div class="n">${esc(pretty(ev.label))}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
   }).join('');
 }
 function setPlayIcon() {
@@ -353,7 +467,7 @@ async function wake(on) {
 
 /* ---------------- samples ---------------- */
 const loadState = {};
-audio.onStatus = (inst, st) => { loadState[inst] = st; renderSoundStatus(); };
+audio.onStatus = (inst, st) => { if (inst === 'vibes') return; loadState[inst] = st; renderSoundStatus(); };
 /* Pop uses its own band: electric bass, and piano / synth / clean electric guitar. */
 const isPop = () => style() === 'even';
 const harmonyFamily = () => (isPop() ? S.harmonyPop : S.harmony);
@@ -361,7 +475,7 @@ function sounds() {
   if (!isPop()) return { bass: 'bass', harmony: S.harmony };
   return { bass: 'ebass', harmony: { piano: 'piano', synth: 'synth', guitar: 'eguitar' }[S.harmonyPop] || 'piano' };
 }
-function ensureSamples() { const s = sounds(); audio.load('drums'); audio.load(s.bass); audio.load(s.harmony); }
+function ensureSamples() { const s = sounds(); audio.load('drums'); audio.load(s.bass); audio.load(s.harmony); if (S.listen) audio.load('vibes'); }
 function renderSoundStatus() {
   const s = sounds();
   const need = ['drums', s.bass, s.harmony];
@@ -375,6 +489,7 @@ function renderSoundStatus() {
 }
 
 /* ---------------- render ---------------- */
+const setSeg2 = (id, on) => $(id).setAttribute('aria-pressed', String(!!on));
 function setSeg(id, val) { $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val))); }
 function renderLoop() {
   // icon only: grey = off, red outline = whole exercise, filled red = the selected bars
@@ -426,10 +541,10 @@ function scoreHTML(perLine) {
   const ts = `<span class="ts" aria-label="Compàs ${meterStr(song.meter)}"><b>${song.meter.num}</b><b>${song.meter.den}</b></span>`;
   const barHTML = (items, n) => {
     let inner;
-    if (items.length === 1 && items[0].cont) inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" style="--b:1" aria-label="Repeteix">${SIMILE_SVG}</div>`;
+    if (items.length === 1 && items[0].cont) inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" aria-label="Repeteix">${SIMILE_SVG}</div>`;
     else inner = items.map(it => {
-      if (it.cont) return `<div class="cell slash ${cls(it.i)}" data-i="${it.i}" style="--b:${it.beats}">/</div>`;
-      return `<div class="cell ${cls(it.i)}" data-i="${it.i}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(E[it.i].label))}">${chordHTML(E[it.i].label)}${go(it.i)}</div>`;
+      if (it.cont) return `<div class="cell slash ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}">/</div>`;
+      return `<div class="cell ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(E[it.i].label))}">${chordHTML(E[it.i].label)}${go(it.i)}</div>`;
     }).join('');
     const sec = secAt.get(n);
     return `<div class="sbar ${n === nBars - 1 ? 'final' : ''} ${items.length > 1 ? 'multi' : ''} ${sec ? 'secL' : ''}">${sec ? `<span class="sec">${esc(sec)}</span>` : ''}${n === 0 ? ts : ''}${inner}</div>`;
@@ -458,11 +573,17 @@ function renderGrid() {
   fitScore(g);
   if (!$('bigScore').hidden) {
     $('bigGrid').classList.toggle('hidenames', !!S.hideNames);
-    $('bigGrid').innerHTML = scoreHTML(window.innerWidth >= 1000 ? 8 : 4);
+    // the magnifier: everything smaller or bigger; from a certain point down, twice as many bars per line
+    const z = S.bigZoom || 1;
+    $('bigGrid').style.setProperty('--z', z.toFixed(3));
+    $('bigGrid').innerHTML = scoreHTML((window.innerWidth >= 1000 ? 8 : 4) * (z < 0.62 ? 2 : 1));
+    $('bigGrid')._dg = null;
+    setSeg2('bigDig', S.bigDig); setSeg2('bigAll', S.bigAll); $('bigAll').hidden = !S.bigDig;
     $('bigTitle').textContent = song.title;
     $('bigStyle').textContent = song.styleName || '';
     $('bigComposer').textContent = song.composer || '';
     fitScore($('bigGrid'));
+    paintDigits();
   }
   if (P.playing && P.pos) highlightCell(P.pos.evIdx);
 }
@@ -494,7 +615,7 @@ function renderSoPane() {
   setSeg('harmSeg', harmonyFamily());
   setSeg('countSeg', String(S.countBars));
   setSeg('cxSeg', String(S.complexity));
-  const names = { bass: 'Baix', drums: 'Bateria', comp: 'Harmonia', master: 'General' };
+  const names = { bass: 'Baix', drums: 'Bateria', comp: 'Harmonia', arp: 'Arpegi', master: 'General' };
   $('mixer').innerHTML = Object.keys(names).map(k => `<div class="mix"><label for="v-${k}">${names[k]}</label><input type="range" id="v-${k}" data-k="${k}" min="0" max="100" value="${Math.round(S.vol[k] * 100)}"><output id="o-${k}">${Math.round(S.vol[k] * 100)}</output></div>`).join('');
   renderSoundStatus();
 }
@@ -503,12 +624,13 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = S.theme === 'light' ? '#EFEAE0' : '#17140F';
 }
-function renderAll() { renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('hideNames').checked = !!S.hideNames; $('help').hidden = !UI.help; renderHelp(); }
+function renderAll() { renderListen(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('hideNames').checked = !!S.hideNames; $('help').hidden = !UI.help; renderHelp(); }
 
 /* ---------------- arpeggio settings changes ---------------- */
 function arpsChanged() {
   UI.tileW = 0;
-  if (P.playing) { arps.reset(P.k); P.shownKey = null; renderRows(); }
+  $('bigGrid')._dg = null;
+  if (P.playing) { arps.reset(P.k); P.shownKey = null; renderRows(); paintDigits(); }
   else { arps.reset(); restAll(); }
 }
 
@@ -520,7 +642,7 @@ $('loopBtn').onclick = () => {
   const order = UI.range ? ['off', 'all', 'range'] : ['off', 'all'];
   UI.loop = order[(order.indexOf(UI.loop) + 1) % order.length];
   renderLoop(); savePrefs(); renderGrid();
-  if (!P.playing) restAll(); else renderHelp();
+  if (!P.playing) restAll(); else { P.plan = null; renderHelp(); }
 };
 const setTempo = v => { prefs().tempo = Math.max(30, Math.min(320, Math.round(v))); saveS(); renderTempo(); };
 $('tMinus').onclick = () => setTempo(tempo() - 1);
@@ -547,7 +669,7 @@ const segVal = e => e.target.closest('button')?.dataset.v;
 $('srcSeg').onclick = e => { const v = segVal(e); if (!v) return; S.source = v; saveS(); arpsChanged(); renderArpPane(); };
 $('orderSeg').onclick = e => { const v = segVal(e); if (!v) return; S.order = v; saveS(); arpsChanged(); renderArpPane(); };
 $('changeSeg').onclick = e => { const v = segVal(e); if (!v) return; S.change = v; saveS(); renderArpPane(); if (P.playing) seq.forceSlot = true; else restAll(); };
-$('lapsSeg').onclick = e => { const v = segVal(e); if (!v) return; S.laps = v; saveS(); renderArpPane(); };
+$('lapsSeg').onclick = e => { const v = segVal(e); if (!v) return; S.laps = v; saveS(); renderArpPane(); if (P.playing) P.plan = null; else restAll(); };
 $('degChips').onclick = e => {
   const d = +e.target.closest('button')?.dataset.d; if (!d) return;
   S.degrees = S.degrees.includes(d) ? S.degrees.filter(x => x !== d) : [...S.degrees, d].sort((a, b) => a - b);
@@ -559,6 +681,7 @@ $('lenPlus').onclick = () => { S.len = Math.min(12, S.len + 1); saveS(); renderA
 function stepEvery(dir) {
   S.every[S.change] = Math.max(1, Math.min(S.change === 'beats' ? 32 : 16, S.every[S.change] + dir));
   saveS(); renderArpPane();
+  if (P.playing) P.plan = null; else restAll();
 }
 $('everyMinus').onclick = () => stepEvery(-1);
 $('everyPlus').onclick = () => stepEvery(1);
@@ -592,6 +715,26 @@ $('groupSel').onchange = e => { song.meter = { ...song.meter, groups: e.target.v
 $('hideNames').onchange = e => { S.hideNames = e.target.checked; saveS(); renderGrid(); };
 $('bigBtn').onclick = () => { $('bigScore').hidden = false; renderGrid(); };
 $('bigClose').onclick = () => { $('bigScore').hidden = true; };
+$('bigDig').onclick = () => { S.bigDig = !S.bigDig; saveS(); renderGrid(); };
+$('bigAll').onclick = () => { S.bigAll = !S.bigAll; saveS(); renderGrid(); };
+const zoomBy = f => { S.bigZoom = Math.max(0.3, Math.min(1.8, (S.bigZoom || 1) * f)); saveS(); renderGrid(); };
+$('zoomOut').onclick = () => zoomBy(1 / 1.15);
+$('zoomIn').onclick = () => zoomBy(1.15);
+/* "Escolta l'arpegi": five note values (drawn as notes: quarter, dotted eighth, eighth, dotted sixteenth, sixteenth;
+   beats per note 1, 3/4, 1/2, 3/8, 1/4). Pressing one plays the arpeggios in it; pressing it again stops them. */
+const noteSVG = (flags, dot) => `<svg viewBox="0 0 20 28" aria-hidden="true"><ellipse cx="7" cy="22.5" rx="4.7" ry="3.3" transform="rotate(-22 7 22.5)"/><rect x="10.3" y="3" width="1.5" height="19"/>`
+  + Array.from({ length: flags }, (_, f) => `<path d="M11.8 ${3 + f * 5.5}c.4 3.6 5.6 4.4 4.4 10.2c-.3-3.4-2.2-4.6-4.4-5.2z"/>`).join('')
+  + (dot ? '<circle cx="15.6" cy="23.2" r="1.7"/>' : '') + '</svg>';
+const DURS = [[1, 'Negra', 0, 0], [0.75, 'Corxera amb punt', 1, 1], [0.5, 'Corxera', 1, 0], [0.375, 'Semicorxera amb punt', 2, 1], [0.25, 'Semicorxera', 2, 0]];
+function renderListen() {
+  $('durSeg').innerHTML = DURS.map(([v, name, fl, dot]) => `<button data-v="${v}" aria-pressed="${!!S.listen && S.arpDur === v}" aria-label="${name}" title="${name}">${noteSVG(fl, dot)}</button>`).join('');
+}
+// a note value turns the arpeggio on in that value; pressing the one that is on turns it off
+$('durSeg').onclick = e => {
+  const v = segVal(e); if (!v) return;
+  if (S.listen && S.arpDur === +v) S.listen = false; else { S.listen = true; S.arpDur = +v; if (audio.ctx) audio.load('vibes'); }
+  saveS(); renderListen();
+};
 window.addEventListener('resize', () => { if (!$('bigScore').hidden) renderGrid(); else fitScore($('grid')); });
 
 /* Chord grid gestures:
@@ -645,7 +788,7 @@ window.addEventListener('pointerup', e => {
     const a = Math.min(G.a, G.b), b = Math.max(G.a, G.b);
     UI.range = [a, b]; UI.loop = 'range'; UI.start = a; UI.sel = null;
     savePrefs(); renderLoop(); renderGrid();
-    if (!P.playing) restAll(); else renderHelp();
+    if (!P.playing) restAll(); else { P.plan = null; renderHelp(); }
     return;
   }
   onTap(G.a);

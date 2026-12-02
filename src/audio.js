@@ -2,8 +2,8 @@
 
 const PAN = { ride: 0.25, bell: 0.25, hhpedal: -0.2, hhclosed: -0.2, hhhalf: -0.2, kick: 0, snare: -0.05, xstick: -0.05, crash: -0.3 };
 const REVERB = 0.05; // wet level relative to the dry sound (5%)
-const REL = { bass: 0.05, ebass: 0.06, piano: 0.14, rhodes: 0.12, guitar: 0.1, eguitar: 0.08, synth: 0.18 };
-const GAIN = { bass: 0.7, ebass: 0.65, piano: 0.42, rhodes: 0.5, guitar: 0.45, eguitar: 0.4, synth: 2.6 };
+const REL = { bass: 0.05, ebass: 0.06, piano: 0.14, rhodes: 0.12, guitar: 0.1, eguitar: 0.08, synth: 0.18, vibes: 0.22 };
+const GAIN = { bass: 0.7, ebass: 0.65, piano: 0.42, rhodes: 0.5, guitar: 0.45, eguitar: 0.4, synth: 2.6, vibes: 0.5 };
 const BASSES = ['bass', 'ebass'];
 
 export class AudioEngine {
@@ -12,7 +12,7 @@ export class AudioEngine {
     this.ctx = null;
     this.sets = {};        // inst -> [{midi, buf, off}]  or drums -> {name: [{buf, off}]}
     this.loading = {};
-    this.vol = { bass: 0.8, drums: 0.7, comp: 0.6, master: 0.9 };
+    this.vol = { bass: 0.8, drums: 0.7, comp: 0.6, arp: 0.6, master: 0.9 };
     this.onStatus = () => {};
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
@@ -92,6 +92,7 @@ export class AudioEngine {
         // either a plain list of notes (one file each), or { dir, notes, layers: [{ id, rr, below }], gain }:
         // loudness layers (picked by velocity, `below` is the upper limit) with `rr` alternating takes of each note
         const spec = man[inst], jobs = [];
+        if (!spec) throw new Error('not in this build: ' + inst);
         if (Array.isArray(spec)) for (const m of spec) jobs.push({ midi: m, li: 0, url: `${this.base}${inst}/${m}.mp3` });
         else spec.layers.forEach((l, li) => { for (const m of spec.notes) for (let k = 1; k <= (l.rr || 1); k++) jobs.push({ midi: m, li, url: `${this.base}${spec.dir}/${m}${l.id}${k}.mp3` }); });
         const got = await Promise.allSettled(jobs.map(async j => ({ midi: j.midi, li: j.li, ...(await this.decode(j.url)) })));
@@ -119,8 +120,8 @@ export class AudioEngine {
     this.endSession();
     const sess = ctx.createGain(); sess.connect(this.master);
     const bus = {};
-    for (const k of ['bass', 'drums', 'comp']) { bus[k] = ctx.createGain(); bus[k].connect(sess); }
-    bus.comp.connect(this.verbIn); bus.drums.connect(this.verbIn);
+    for (const k of ['bass', 'drums', 'comp', 'arp']) { bus[k] = ctx.createGain(); bus[k].connect(sess); }
+    bus.comp.connect(this.verbIn); bus.drums.connect(this.verbIn); bus.arp.connect(this.verbIn);
     this.sess = sess; this.bus = bus;
     this.applyVolumes();
   }
@@ -136,7 +137,7 @@ export class AudioEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, curve = x => x * x; // perceptual-ish fader
     this.master.gain.setTargetAtTime(curve(this.vol.master) * 1.2, t, 0.02);
-    if (this.bus) for (const k of ['bass', 'drums', 'comp']) this.bus[k].gain.setTargetAtTime(curve(this.vol[k]) * 1.3, t, 0.02);
+    if (this.bus) for (const k of ['bass', 'drums', 'comp', 'arp']) this.bus[k].gain.setTargetAtTime(curve(this.vol[k]) * 1.3, t, 0.02);
   }
 
   /* ---------- playback ---------- */
@@ -162,6 +163,7 @@ export class AudioEngine {
     if (!this.bus || n.t < this.ctx.currentTime - 0.05) return;
     if (n.kind === 'drum') return this.drum(n.name, n.t, n.v);
     if (n.kind === 'bass') { const b = n.inst || 'bass'; return n.ghost ? this.ghost(b, n.midi, n.t, n.v) : this.melodic(b, n.midi, n.t, n.dur, n.v, this.bus.bass); }
+    if (n.kind === 'arp') return this.melodic('vibes', n.midi, n.t, n.dur, n.v, this.bus.arp);   // the arpeggio, on vibraphone
     if (n.kind === 'chord') {
       const k = 1 / Math.sqrt(n.midis.length);
       // a stab ("acord sec") is cut short: a much faster release than a normal chord
@@ -185,13 +187,29 @@ export class AudioEngine {
   melodic(inst, midi, t, dur, v, dest, rel = 0) {
     if (inst === 'synth') return this.polySynth(midi, t, dur, v, dest);
     const set = this.sets[inst];
-    if (!set) return this.synth(BASSES.includes(inst) ? 'bass' : inst, midi, t, dur, v, dest);
+    if (!set) return inst === 'vibes' ? this.synthVibes(midi, t, dur, v, dest) : this.synth(BASSES.includes(inst) ? 'bass' : inst, midi, t, dur, v, dest);
     const s = this.pickSample(set, midi, v);
     const rate = Math.pow(2, (midi - s.midi) / 12);
     const gain = Math.pow(Math.max(0.05, v), 1.4) * GAIN[inst] * (set.gain || 1);
     // guitar: a soft low-pass keeps it round and warm, like a hollow-body with the tone knob rolled back
     const cutoff = { piano: 1600 + v * 7000, rhodes: 1600 + v * 7000, bass: 900 + v * 1800, ebass: 2400 + v * 3000, guitar: 1500 + v * 1700, eguitar: 2600 + v * 4000 }[inst] || 0;
-    this.sample(s, t, rate, gain, dest, { dur, rel: rel || REL[inst], pan: BASSES.includes(inst) ? 0 : inst === 'eguitar' ? -0.18 : 0.12, cutoff });
+    this.sample(s, t, rate, gain, dest, { dur, rel: rel || REL[inst], pan: BASSES.includes(inst) ? 0 : inst === 'eguitar' ? -0.18 : inst === 'vibes' ? -0.1 : 0.12, cutoff });
+  }
+  /** Vibraphone without samples: a sine bar with its tuned overtone (two octaves up) that dies quickly, and a soft mallet tick. */
+  synthVibes(midi, t, dur, v, dest) {
+    const ctx = this.ctx, f = 440 * Math.pow(2, (midi - 69) / 12), g = ctx.createGain();
+    const peak = 0.12 * Math.pow(Math.max(0.05, v), 1.3);
+    const ring = Math.max(0.25, dur) + 0.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(peak * 0.35, t + Math.min(0.5, ring * 0.6));
+    g.gain.setTargetAtTime(0.0001, t + Math.max(0.08, dur), REL.vibes);
+    for (const [mult, lvl, decay] of [[1, 1, 0], [4, 0.28, 0.18], [10, 0.07, 0.05]]) {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.frequency.value = f * mult;
+      if (decay) { og.gain.setValueAtTime(lvl, t); og.gain.exponentialRampToValueAtTime(0.0001, t + decay); } else og.gain.value = lvl;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + ring + REL.vibes * 6);
+    }
+    this.out(g, dest, -0.1);
   }
   /** Pop polysynth: two detuned saws and a square an octave down, through a low-pass that closes after the attack. */
   polySynth(midi, t, dur, v, dest) {

@@ -68,6 +68,22 @@ export class Sequencer {
     while (out.length < n) { const last = out[out.length - 1]; out.push(last < 0 ? -1 : this.nextIdx(last)); }
     return out;
   }
+  /**
+   * Where the coming arpeggio slots fall, without advancing: a dry run from the current position to the end of this
+   * lap (or of the exercise). With `nextLap` it lists the lap after this one instead (empty when not looping).
+   * Each entry: { k: slot number, i: chord index, n: bar index (0-based) where the slot starts }.
+   */
+  plan(nextLap = false) {
+    const d = Object.assign(Object.create(Sequencer.prototype), this);
+    const out = [];
+    let skipping = nextLap && !d.justWrapped;   // (already wrapped: the next beat opens the lap that is wanted)
+    for (let n = 0; n < 5000 && !d.done; n++) {
+      const b = d.step(0, 1);
+      if (!skipping) for (const c of b.changes) out.push({ k: c.k, i: b.evIdx, n: b.barNo - 1 });
+      if (d.justWrapped) { if (skipping) skipping = false; else break; }
+    }
+    return out;
+  }
   /** Advances one beat. `t` = audio time of this beat, `spb` = seconds per beat at this moment. */
   step(t, spb) {
     const c = this.cfg();

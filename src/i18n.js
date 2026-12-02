@@ -74,7 +74,10 @@ const EN = {
   // mix pane
   'Estil': 'Style', 'Swing': 'Swing', 'Bossa': 'Bossa', 'Pop': 'Pop', 'Balada': 'Ballad',
   'Harmonia': 'Harmony', 'Piano': 'Piano', 'Rhodes': 'Rhodes', 'Guitarra': 'Guitar', 'Synth': 'Synth',
-  'Mesclador': 'Mixer', 'Baix': 'Bass', 'Bateria': 'Drums', 'General': 'Master',
+  'Mesclador': 'Mixer', 'Arpegi': 'Arpeggio', 'Escolta l\'arpegi': 'Hear the arpeggio', 'Figura rítmica': 'Note value',
+  'Negra': 'Quarter note', 'Corxera amb punt': 'Dotted eighth note', 'Corxera': 'Eighth note', 'Semicorxera amb punt': 'Dotted sixteenth note', 'Semicorxera': 'Sixteenth note',
+  'Digitació': 'Digits', 'Mostra-les totes': 'Show all', 'Més petit': 'Smaller', 'Més gran': 'Larger',
+  'Baix': 'Bass', 'Bateria': 'Drums', 'General': 'Master',
   'Complexitat de l\'acompanyament': 'Accompaniment complexity',
   'Simple': 'Simple', 'Normal': 'Normal', 'Alta': 'High',
   'Compte d\'entrada': 'Count-in', 'Sense': 'None', '1 compàs': '1 bar', '2 compassos': '2 bars',
@@ -179,7 +182,10 @@ const ES = {
   'Menys antelació': 'Menos antelación', 'Més antelació': 'Más antelación',
   'Estil': 'Estilo', 'Swing': 'Swing', 'Bossa': 'Bossa', 'Pop': 'Pop', 'Balada': 'Balada',
   'Harmonia': 'Armonía', 'Piano': 'Piano', 'Rhodes': 'Rhodes', 'Guitarra': 'Guitarra', 'Synth': 'Synth',
-  'Mesclador': 'Mezclador', 'Baix': 'Bajo', 'Bateria': 'Batería', 'General': 'General',
+  'Mesclador': 'Mezclador', 'Arpegi': 'Arpegio', 'Escolta l\'arpegi': 'Escucha el arpegio', 'Figura rítmica': 'Figura rítmica',
+  'Negra': 'Negra', 'Corxera amb punt': 'Corchea con puntillo', 'Corxera': 'Corchea', 'Semicorxera amb punt': 'Semicorchea con puntillo', 'Semicorxera': 'Semicorchea',
+  'Digitació': 'Digitación', 'Mostra-les totes': 'Mostrar todas', 'Més petit': 'Más pequeño', 'Més gran': 'Más grande',
+  'Baix': 'Bajo', 'Bateria': 'Batería', 'General': 'General',
   'Complexitat de l\'acompanyament': 'Complejidad del acompañamiento',
   'Simple': 'Simple', 'Normal': 'Normal', 'Alta': 'Alta',
   'Compte d\'entrada': 'Cuenta de entrada', 'Sense': 'Sin', '1 compàs': '1 compás', '2 compassos': '2 compases',
@@ -255,8 +261,8 @@ const PATTERNS_EN = [
   [/corxeres/g, 'eighths'], [/ \(còpia\)/g, ' (copy)'],
   [/\b(\d+) compassos\b/g, '$1 bars'],
   [/^Creada per (.+?) · Llicència /g, 'Created by $1 · Licence '],
-  [/Sons: contrabaix de D\. Smolken \(CC0\); piano Salamander Grand Piano d'Alexander Holm \(CC BY 3\.0\); Rhodes de MusyngKite, guitarres i baix elèctric de FatBoy/g,
-    'Sounds: double bass by D. Smolken (CC0); Salamander Grand Piano by Alexander Holm (CC BY 3.0); Rhodes from MusyngKite, guitars and electric bass from FatBoy'],
+  [/Sons: contrabaix de D\. Smolken \(CC0\); piano Salamander Grand Piano d'Alexander Holm \(CC BY 3\.0\); Rhodes i vibràfon de MusyngKite, guitarres i baix elèctric de FatBoy/g,
+    'Sounds: double bass by D. Smolken (CC0); Salamander Grand Piano by Alexander Holm (CC BY 3.0); Rhodes and vibraphone from MusyngKite, guitars and electric bass from FatBoy'],
   [/bateria Virtuosity Drums/g, 'drums Virtuosity Drums'], [/Tipografies Saira i Fira Sans/g, 'Fonts Saira and Fira Sans'],
 ];
 
@@ -274,8 +280,8 @@ const PATTERNS_ES = [
   [/corxeres/g, 'corcheas'], [/ \(còpia\)/g, ' (copia)'],
   [/\b(\d+) compassos\b/g, '$1 compases'],
   [/^Creada per (.+?) · Llicència /g, 'Creada por $1 · Licencia '],
-  [/Sons: contrabaix de D\. Smolken \(CC0\); piano Salamander Grand Piano d'Alexander Holm \(CC BY 3\.0\); Rhodes de MusyngKite, guitarres i baix elèctric de FatBoy/g,
-    'Sonidos: contrabajo de D. Smolken (CC0); piano Salamander Grand Piano de Alexander Holm (CC BY 3.0); Rhodes de MusyngKite, guitarras y bajo eléctrico de FatBoy'],
+  [/Sons: contrabaix de D\. Smolken \(CC0\); piano Salamander Grand Piano d'Alexander Holm \(CC BY 3\.0\); Rhodes i vibràfon de MusyngKite, guitarres i baix elèctric de FatBoy/g,
+    'Sonidos: contrabajo de D. Smolken (CC0); piano Salamander Grand Piano de Alexander Holm (CC BY 3.0); Rhodes y vibráfono de MusyngKite, guitarras y bajo eléctrico de FatBoy'],
   [/bateria Virtuosity Drums/g, 'batería Virtuosity Drums'], [/Tipografies Saira i Fira Sans/g, 'Tipografías Saira y Fira Sans'],
 ];
 let DICT = null, PATTERNS = [];
