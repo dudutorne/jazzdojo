@@ -23,7 +23,7 @@ const DEF = {
   sets: [{ id: 'set1', name: 'Bàsics', text: '13579, 53971, 97531, 35791, 1357, 7531' }], setId: 'set1',
   change: 'chord', every: { beats: 2, bars: 2 }, syncChord: true, laps: 'new',
   leadBeats: 2, harmonyPop: 'piano', countBars: 1, complexity: 0.5, harmony: 'piano', theme: 'dark', vol: { bass: 0.35, drums: 0.7, comp: 0.6, arp: 0.6, master: 0.85 },
-  listen: false, arpDur: 0.5, bigDig: false, bigAll: false, bigZoom: 1,
+  listen: true, arpDur: 0.5, bigDig: false, bigAll: false, bigZoom: 1,
   songId: null, songPrefs: {}, hideNames: false,
 };
 const S = Object.assign({}, DEF, store.get('jd.settings', {}));
@@ -86,6 +86,8 @@ if (S.v < 8) { S.complexity = 0.5; S.v = 8; }
 if (S.v < 9) { S.v = 9; }
 // v10: the bass is quieter by default (35)
 if (S.v < 10) { if (S.vol.bass === 0.5) S.vol.bass = 0.35; S.v = 10; }
+// v11: the arpeggio is heard, in eighths, from the start
+if (S.v < 11) { S.listen = true; S.arpDur = 0.5; S.v = 11; }
 S.complexity = S.complexity < 0.35 ? 0.2 : S.complexity <= 0.7 ? 0.5 : 1;
 const saveLib = () => store.set('jd.library', library);
 
