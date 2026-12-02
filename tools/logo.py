@@ -56,5 +56,6 @@ logo = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H}">
 open(os.path.join(OUT, 'logo.svg'), 'w').write(logo)
 d2, w2 = text_path(FB, 'JAZZDOJO', 100, 0, 76, track=3)
 open(os.path.join(OUT, 'wordmark.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w2+4:.0f} 80"><path d="{d2}" fill="currentColor"/></svg>')
-open(os.path.join(OUT, 'enso.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path d="{enso(150,150,110,40)}" fill="{RED}"/>{note(150,150,120,PAPER)}</svg>')
+CUR = 'currentColor'   # the note takes the text colour, so it shows in light and dark mode
+open(os.path.join(OUT, 'enso.svg'), 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><path d="{enso(150,150,110,40)}" fill="{RED}"/>{note(150,150,120,CUR)}</svg>')
 print('ok')
