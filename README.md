@@ -72,7 +72,7 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
   desplega cap amunt o cap avall amb passos petits en lloc de repetir la mateixa posició, i de tant en tant fa un
   acord sec (curt).
 - **Escolta l'arpegi:** un vibràfon toca l'arpegi de cada moment sobre l'acord, una vegada des del primer temps (després calla fins al següent; les notes que no hi caben no sonen), amb la figura triada (negra,
-  corxera amb punt, corxera, semicorxera amb punt o semicorxera): tocar una figura l'engega, tornar-la a tocar l'atura. Les corxeres van amb el swing de la banda. Té el seu
+  corxera amb punt, corxera, treset de corxeres, semicorxera amb punt o semicorxera): tocar una figura l'engega, tornar-la a tocar l'atura. Les corxeres van amb el swing de la banda. Té el seu
   volum al mesclador.
 - **Partitura gran:** segueix la música (també la de la pestanya Acords), la lupa la fa més petita o més gran fins que
   hi cap sencera, i «Digitació» escriu els arpegis sobre els acords: el que toca ara, amb la mateixa antelació que els
