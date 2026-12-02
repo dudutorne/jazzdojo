@@ -640,7 +640,13 @@ function arpsChanged() {
 
 /* ---------------- events ---------------- */
 $('playBtn').onclick = play;
-$('stopBtn').onclick = stop;
+/* The Stop button (and Esc) also goes back to the very beginning: the next ▶ plays from the first chord
+   (from the start of the loop if a stretch is looping). Other stops — reaching the end, changing exercise — keep the place. */
+function stopToStart() {
+  stop();
+  if (UI.start !== 0 || UI.sel != null) { UI.start = 0; UI.sel = null; savePrefs(); renderGrid(); restAll(); }
+}
+$('stopBtn').onclick = stopToStart;
 $('restartBtn').onclick = restart;
 $('loopBtn').onclick = () => {
   const order = UI.range ? ['off', 'all', 'range'] : ['off', 'all'];
@@ -820,7 +826,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || !$('libSheet').hidden || !$('editSheet').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); play(); }
-  else if (e.key === 'Escape') stop();
+  else if (e.key === 'Escape') stopToStart();
   else if (e.key === 'a' || e.key === 'A') toggleHelp();
   else if (e.key === 'r' || e.key === 'R') restart();
   else if (e.key === 'ArrowUp') { e.preventDefault(); setTempo(tempo() + 1); }
