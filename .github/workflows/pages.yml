@@ -26,10 +26,14 @@ jobs:
         with:
           path: sounds
           key: sounds-${{ hashFiles('tools/sounds.py', 'public/samples/manifest.json') }}
+      # (ffmpeg is only installed when the sounds have to be made again; the step can never hold up the publishing)
       - name: Prepare the sounds
         run: |
-          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          if [ ! -f sounds/.version ] || [ "$(cat sounds/.version)" != "$(grep -oP '^VERSION = \K\d+' tools/sounds.py)" ]; then
+            which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+          fi
           python3 tools/sounds.py
+        timeout-minutes: 8
         continue-on-error: true
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
