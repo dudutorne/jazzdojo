@@ -7,6 +7,8 @@
                 https://github.com/sfzinstruments/SalamanderGrandPiano
   drums         Virtuosity Drums: a soft crash and twelve snare layers (CC0)
                 https://github.com/sfzinstruments/virtuosity_drums
+  vibraphone    MusyngKite soundfont, for listening to the arpeggios (CC BY-SA 3.0)
+                https://github.com/gleitz/midi-js-soundfonts
 
 Output: sounds/ (ignored by git) with its own manifest.json. `npm run build` lays it over the samples in public/samples;
 without it the app plays the sounds committed there. Needs git and ffmpeg. Safe to run again: finished work is kept.
@@ -16,7 +18,7 @@ import json, os, re, shutil, subprocess, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.environ.get('SOUNDS_SRC', os.path.join(ROOT, '.cache', 'sounds-src'))
 OUT = os.path.join(ROOT, 'sounds')
-VERSION = 5  # bump to rebuild everything
+VERSION = 6  # bump to rebuild everything
 # loudness of the sounds in public/samples (mean level of the first moments of each note, see level()):
 # the new ones are matched to them so the mixer keeps meaning the same
 OLD_BASS, OLD_PIANO = -7.5, -10.8
@@ -35,6 +37,9 @@ PIANO = [('A2', 45), ('C3', 48), ('D#3', 51), ('F#3', 54), ('A3', 57), ('C4', 60
 PIANO_LAYERS = [('p', 5), ('f', 10)]
 SNARE = [6, 8, 10, 14, 16, 18, 22, 24, 26, 30, 32, 34]  # three neighbours for each of four loudness steps
 CRASH = ['oh_crash_crash_vl1_rr1', 'oh_crash_crash_vl1_rr2']
+# --- vibraphone: every minor third from F3 to D6 ---
+VIBES = [('F3', 53), ('Ab3', 56), ('B3', 59), ('D4', 62), ('F4', 65), ('Ab4', 68), ('B4', 71), ('D5', 74), ('F5', 77), ('Ab5', 80),
+         ('B5', 83), ('D6', 86)]
 
 REPOS = {
     'bass': ('https://github.com/sfzinstruments/dsmolken.double-bass',
@@ -43,6 +48,7 @@ REPOS = {
               [f'/Samples/{n}v{v}.flac' for n, _ in PIANO for _, v in PIANO_LAYERS]),
     'drums': ('https://github.com/sfzinstruments/virtuosity_drums',
               [f'/Samples/oh/snare/oh_snare_center_vl{v}.flac' for v in SNARE] + [f'/Samples/oh/crash/{c}.flac' for c in CRASH]),
+    'vibes': ('https://github.com/gleitz/midi-js-soundfonts', [f'/MusyngKite/vibraphone-mp3/{n}.mp3' for n, _ in VIBES]),
 }
 
 
@@ -138,6 +144,15 @@ def main():
     for i, f in enumerate(files):
         enc(f, f'{OUT}/drums/crash{i}.mp3', 3.6, g, fade=1.2, th=-70, rate='96k')
     manifest['drums']['crash'] = [f'crash{i}' for i in range(len(CRASH))]
+
+    d = fetch('vibes')
+    jobs = [(f'{d}/MusyngKite/vibraphone-mp3/{name}.mp3', f'{OUT}/vibes/{midi}n1.mp3') for name, midi in VIBES]
+    levels = [level(src, 0.35, 6000, 2.6) for src, _ in jobs]
+    target = min(mean - peak for mean, peak in levels) - 1   # as loud as possible with every note equally loud
+    for (src, dst), (mean, _) in zip(jobs, levels):
+        enc(src, dst, 2.6, target - mean, fade=0.5, rate='96k')
+    manifest['vibes'] = {'dir': 'vibes', 'notes': [m for _, m in VIBES], 'layers': [{'id': 'n', 'rr': 1}],
+                         'gain': round(10 ** ((OLD_PIANO - target) / 20), 2)}
 
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'))
     open(stamp, 'w').write(str(VERSION))
