@@ -23,8 +23,8 @@ const DEF = {
   sets: [{ id: 'set1', name: 'Bàsics', text: '13579, 53971, 97531, 35791, 1357, 7531' }], setId: 'set1',
   change: 'chord', every: { beats: 2, bars: 2 }, syncChord: true, laps: 'new',
   leadBeats: 2, harmonyPop: 'piano', countBars: 1, complexity: 0.5, harmony: 'piano', theme: 'dark', vol: { bass: 0.35, drums: 0.7, comp: 0.6, arp: 0.6, master: 0.85 },
-  listen: true, arpDur: 0.5, bigDig: false, bigAll: false, bigZoom: 1,
-  songId: null, songPrefs: {}, hideNames: false,
+  listen: true, arpDur: 0.5, bigDig: true, bigAll: false, bigZoom: 1.3225,
+  songId: null, songPrefs: {},
 };
 const S = Object.assign({}, DEF, store.get('jd.settings', {}));
 S.vol = Object.assign({}, DEF.vol, S.vol || {});
@@ -88,6 +88,8 @@ if (S.v < 9) { S.v = 9; }
 if (S.v < 10) { if (S.vol.bass === 0.5) S.vol.bass = 0.35; S.v = 10; }
 // v11: the arpeggio is heard, in eighths, from the start
 if (S.v < 11) { S.listen = true; S.arpDur = 0.5; S.v = 11; }
+// v12: the big chart opens a little bigger (two steps of the magnifier) with the digits on; no more hidden chord names
+if (S.v < 12) { S.bigZoom = 1.3225; S.bigDig = true; S.bigAll = false; delete S.hideNames; S.v = 12; }
 S.complexity = S.complexity < 0.35 ? 0.2 : S.complexity <= 0.7 ? 0.5 : 1;
 const saveLib = () => store.set('jd.library', library);
 
@@ -570,11 +572,9 @@ function fitScore(el) {
 }
 function renderGrid() {
   const g = $('grid');
-  g.classList.toggle('hidenames', !!S.hideNames);
   g.innerHTML = scoreHTML(4);
   fitScore(g);
   if (!$('bigScore').hidden) {
-    $('bigGrid').classList.toggle('hidenames', !!S.hideNames);
     // the magnifier: everything smaller or bigger; from a certain point down, twice as many bars per line
     const z = S.bigZoom || 1;
     $('bigGrid').style.setProperty('--z', z.toFixed(3));
@@ -626,7 +626,7 @@ function applyTheme() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = S.theme === 'light' ? '#EFEAE0' : '#17140F';
 }
-function renderAll() { renderListen(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('hideNames').checked = !!S.hideNames; $('help').hidden = !UI.help; renderHelp(); }
+function renderAll() { renderListen(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('help').hidden = !UI.help; renderHelp(); }
 
 /* ---------------- arpeggio settings changes ---------------- */
 function arpsChanged() {
@@ -714,7 +714,6 @@ audio.setVolumes(S.vol);
 // structure
 $('meterSel').onchange = e => { stop(); song.meter = parseMeter(e.target.value); saveLib(); buildSeq(); restAll(); renderAll(); };
 $('groupSel').onchange = e => { song.meter = { ...song.meter, groups: e.target.value.split(',').map(Number) }; saveLib(); if (seq) seq.song.meter = song.meter; renderHead(); };
-$('hideNames').onchange = e => { S.hideNames = e.target.checked; saveS(); renderGrid(); };
 $('bigBtn').onclick = () => { $('bigScore').hidden = false; renderGrid(); };
 $('bigClose').onclick = () => { $('bigScore').hidden = true; };
 $('bigDig').onclick = () => { S.bigDig = !S.bigDig; saveS(); renderGrid(); };

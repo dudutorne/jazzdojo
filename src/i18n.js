@@ -86,7 +86,7 @@ const EN = {
   'Carregant els sons reals… mentrestant sonen sintetitzats': 'Loading the real sounds… synthesized sounds meanwhile',
   'Els sons reals es carreguen quan prems ▶': 'The real sounds load when you press ▶',
   // chords pane
-  'Amaga els noms dels acords': 'Hide chord names', 'Partitura gran': 'Large chart', 'Tanca': 'Close',
+  'Partitura gran': 'Large chart', 'Tanca': 'Close',
   'Toca des d\'aquí': 'Play from here', 'Repeteix': 'Repeat',
   // transport
   'Torna a començar': 'Back to start', 'Atura': 'Stop', 'Reprodueix': 'Play', 'Pausa': 'Pause', 'Bucle': 'Loop',
@@ -193,7 +193,7 @@ const ES = {
   'No s\'han pogut carregar alguns sons: sonen sintetitzats': 'No se han podido cargar algunos sonidos: suenan sintetizados',
   'Carregant els sons reals… mentrestant sonen sintetitzats': 'Cargando los sonidos reales… mientras tanto suenan sintetizados',
   'Els sons reals es carreguen quan prems ▶': 'Los sonidos reales se cargan al pulsar ▶',
-  'Amaga els noms dels acords': 'Ocultar los nombres de los acordes', 'Partitura gran': 'Partitura grande', 'Tanca': 'Cerrar',
+  'Partitura gran': 'Partitura grande', 'Tanca': 'Cerrar',
   'Toca des d\'aquí': 'Tocar desde aquí', 'Repeteix': 'Repetir',
   'Torna a començar': 'Volver al principio', 'Atura': 'Parar', 'Reprodueix': 'Reproducir', 'Pausa': 'Pausa', 'Bucle': 'Bucle',
   'Sense bucle': 'Sin bucle', 'Bucle de tot l\'exercici': 'Bucle de todo el ejercicio', 'Bucle del tram triat': 'Bucle del tramo elegido',

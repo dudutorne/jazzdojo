@@ -212,7 +212,6 @@ textarea{resize:vertical;min-height:76px;font-size:15px}
 .score .cell.playing{background:var(--ink);color:var(--bg)}
 .score .cell.playing.slash{color:var(--bg)}
 .score.dragging .cell{cursor:grabbing}
-.score.hidenames .cell:not(.sim):not(.slash) > .ch{filter:blur(7px)}
 .score .cell .go{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2}
 .score .cell .go svg{width:16px;height:16px;fill:currentColor}
 .score.big{--fs:calc(clamp(28px, 7.4vw, 58px) * var(--z, 1))}
@@ -410,8 +409,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     </div>
 
     <div class="pane" id="pane-str" hidden>
-      <div class="row"><label class="switch grow"><span>Amaga els noms dels acords</span><input type="checkbox" id="hideNames"></label>
-        <button class="pill" id="bigBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Partitura gran</button></div>
+      <div class="row"><button class="pill" id="bigBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Partitura gran</button></div>
       <div class="score" id="grid"></div>
     </div>
   </aside>
