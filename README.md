@@ -46,7 +46,7 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
     d'arrossegar.
   - Doble toc a qualsevol acord per sortir del bucle (també s'atura la música).
 - **Altres controls:**
-  - Restart (`R`), play/pausa (espai), stop (`Esc`) i tempo (fletxes).
+  - Restart (`R`), play/pausa (espai), stop (`Esc`) i tempo (fletxes). Stop torna al principi: el següent play sona des del primer acord (o des de l'inici del tram en bucle).
 - **So:**
   - Estil: swing, bossa, pop o balada.
   - Harmonia: piano, Rhodes o guitarra jazz. En pop la banda canvia: baix elèctric en lloc de contrabaix, i harmonia
