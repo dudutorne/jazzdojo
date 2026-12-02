@@ -114,7 +114,7 @@ const EN = {
   'Edita l\'exercici': 'Edit the exercise', 'Cancel·la': 'Cancel', 'Nom': 'Name',
   'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
     'Each | is a bar. % repeats the previous chord. Two chords in one bar share it. Half-diminished: Ch or Cm7b5 (with ♭9: Chb9).',
-  'Edita els acords': 'Edit the chords',
+  'Edita els acords': 'Edit the chords', 'Toca l\'acord que vols canviar.': 'Tap the chord you want to change.', 'Més opcions': 'More options', 'Acord': 'Chord', 'No reconec aquest acord. Semidisminuït: Ch o Cm7b5.': 'I don\'t recognise this chord. Half-diminished: Ch or Cm7b5.',
   'Tonalitat': 'Key', 'Dificultat (cinturó)': 'Difficulty (belt)', 'Objectius': 'Goals', 'Desa': 'Save', 'Desa com a còpia': 'Save as a copy',
   'p. ex. C, totes': 'e.g. C, all', 'totes': 'all', 'Sense nom': 'Untitled',
   'separats per comes: extensions, cicle de quartes, dominants alterats': 'comma-separated: extensions, cycle of fourths, altered dominants',
@@ -220,7 +220,7 @@ const ES = {
   'Edita l\'exercici': 'Editar el ejercicio', 'Cancel·la': 'Cancelar', 'Nom': 'Nombre',
   'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
     'Cada | es un compás. % repite el acorde anterior. Dos acordes en un compás se reparten el tiempo. Semidisminuido: Ch o Cm7b5 (con ♭9: Chb9).',
-  'Edita els acords': 'Editar los acordes',
+  'Edita els acords': 'Editar los acordes', 'Toca l\'acord que vols canviar.': 'Toca el acorde que quieres cambiar.', 'Més opcions': 'Más opciones', 'Acord': 'Acorde', 'No reconec aquest acord. Semidisminuït: Ch o Cm7b5.': 'No reconozco este acorde. Semidisminuido: Ch o Cm7b5.',
   'Tonalitat': 'Tonalidad', 'Dificultat (cinturó)': 'Dificultad (cinturón)', 'Objectius': 'Objetivos', 'Desa': 'Guardar', 'Desa com a còpia': 'Guardar como copia',
   'p. ex. C, totes': 'p. ej. C, todas', 'totes': 'todas', 'Sense nom': 'Sin nombre',
   'separats per comes: extensions, cicle de quartes, dominants alterats': 'separados por comas: extensiones, ciclo de cuartas, dominantes alterados',

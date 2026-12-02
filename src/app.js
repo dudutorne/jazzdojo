@@ -112,7 +112,7 @@ const saveLib = () => store.set('jd.library', library);
 /* ---------------- runtime state ---------------- */
 let song = null;      // library entry
 let seq = null;       // Sequencer for the laid-out song
-const UI = { start: 0, range: null, loop: 'off', help: false, sel: null };
+const UI = { start: 0, range: null, loop: 'off', help: false, sel: null, edit: false };
 const audio = new AudioEngine('samples/');
 const groove = new Groove();
 const P = { playing: false, paused: false, next: 0, timer: null, vis: [], k: 0, nextK: 1, disp: 0, revealed: true, slotChord: {}, bar: null, endAt: 0 };
@@ -151,6 +151,7 @@ function buildSeq() {
 
 function loadSong(id) {
   stop();
+  if (UI.edit) setEditMode(false);
   song = library.find(s => s.id === id) || library[0];
   song.meter ||= { num: 4, den: 4 };
   S.songId = song.id; saveS();
@@ -752,7 +753,52 @@ audio.setVolumes(S.vol);
 $('meterSel').onchange = e => { stop(); song.meter = parseMeter(e.target.value); saveLib(); buildSeq(); restAll(); renderAll(); };
 $('groupSel').onchange = e => { song.meter = { ...song.meter, groups: e.target.value.split(',').map(Number) }; saveLib(); if (seq) seq.song.meter = song.meter; renderHead(); };
 $('bigBtn').onclick = () => { $('bigScore').hidden = false; renderGrid(); };
-$('editBtn').onclick = () => openEditor(song.id);
+/* Editing the chords right on the chart: the pencil turns edit mode on; then tapping a chord opens a little box to
+   change it (Enter or ✓ saves, Esc closes). The full editor (name, metre, bars…) stays one tap away in «Més opcions». */
+function setEditMode(on) {
+  UI.edit = on; closeChordEdit();
+  $('editBtn').setAttribute('aria-pressed', String(on));
+  document.querySelectorAll('.score').forEach(x => x.classList.toggle('editing', on));
+  if (on) toast('Toca l\'acord que vols canviar.');
+}
+$('editBtn').onclick = () => setEditMode(!UI.edit);
+function closeChordEdit() { const b = $('chordEd'); if (b) b.remove(); document.querySelectorAll('.score .cell.edcell').forEach(c => c.classList.remove('edcell')); }
+function openChordEdit(i, cell) {
+  closeChordEdit();
+  const ev = song.events[i]; if (!ev) return;
+  document.querySelectorAll(`.score .cell[data-i="${i}"]`).forEach(c => c.classList.add('edcell'));
+  const box = document.createElement('div');
+  box.id = 'chordEd'; box.className = 'chorded';
+  box.innerHTML = `<form><input id="chordIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Acord" value="${esc(ev.label ? pretty(ev.label) : '')}">`
+    + `<button class="pill round" type="submit" aria-label="Desa" title="Desa"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></form>`
+    + `<div class="chordmsg" hidden></div><button class="linkbtn" type="button" data-more>Més opcions</button>`;
+  document.body.appendChild(box);
+  const r = cell.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+  // below the chord when it is in the upper half of the screen, above it otherwise (the phone keyboard comes up from below)
+  const below = r.top + r.height / 2 < window.innerHeight / 2 && r.bottom + 6 + h < window.innerHeight;
+  const y = below ? r.bottom + 6 : Math.max(8, r.top - h - 6);
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+  const inp = box.querySelector('input');
+  inp.focus(); inp.select();
+  box.querySelector('[data-more]').onclick = () => { closeChordEdit(); openEditor(song.id); };
+  box.querySelector('form').onsubmit = e => {
+    e.preventDefault();
+    const v = inp.value.trim();
+    if (ev.label && v === pretty(ev.label)) { closeChordEdit(); return; }
+    // the chart writes chords with symbols (B♭, Cø7, CΔ7); keep them in the plain form the rest of the app reads
+    const lab = v.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/Δ/g, '^').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/−/g, '-').replace(/\s+/g, '');
+    const ch = parseChord(lab);
+    if (!ch) { const m = box.querySelector('.chordmsg'); m.hidden = false; m.textContent = 'No reconec aquest acord. Semidisminuït: Ch o Cm7b5.'; inp.focus(); return; }
+    ev.label = lab;
+    // the chord that is playing (or the next one) changes at once, without stopping
+    const E = seq.E[i]; if (E) { E.label = lab; E.chord = ch; }
+    saveLib(); closeChordEdit(); renderGrid();
+    if (!P.playing) restAll(); else { P.plan = null; renderHelp(); }
+  };
+  inp.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); closeChordEdit(); } };
+}
+document.addEventListener('pointerdown', e => { if ($('chordEd') && !e.target.closest('#chordEd') && !(UI.edit && e.target.closest('.score .cell'))) closeChordEdit(); }, true);
 $('bigClose').onclick = () => { $('bigScore').hidden = true; };
 $('bigDig').onclick = () => { S.bigDig = !S.bigDig; saveS(); renderGrid(); };
 $('bigAll').onclick = () => { S.bigAll = !S.bigAll; saveS(); renderGrid(); };
@@ -801,14 +847,16 @@ document.addEventListener('pointerdown', e => {
   if (!e.target.closest('.score') || e.target.closest('.go')) return;
   const i = cellAt(e.clientX, e.clientY); if (i < 0) return;
   G.down = { x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType };
-  G.a = G.b = i; G.dragging = false;
+  G.a = G.b = i; G.dragging = false; G.cell = e.target.closest('.score .cell');
   clearTimeout(G.timer);
+  if (UI.edit) return; // edit mode: a tap edits the chord; no range selection
   if (e.pointerType === 'mouse') { /* mouse: dragging starts as soon as it moves to another chord */ }
   else G.timer = setTimeout(() => { if (G.down) startDrag(); }, 320);
 });
 window.addEventListener('pointermove', e => {
   if (!G.down || e.pointerId !== G.down.id) return;
   const moved = Math.hypot(e.clientX - G.down.x, e.clientY - G.down.y);
+  if (UI.edit) { if (moved > 10) G.down = null; return; }
   if (!G.dragging) {
     if (G.down.type === 'mouse') { const i = cellAt(e.clientX, e.clientY); if (i >= 0 && i !== G.a) startDrag(); else return; }
     else { if (moved > 10) { clearTimeout(G.timer); G.down = null; } return; } // a scroll, not a long press
@@ -834,6 +882,7 @@ window.addEventListener('pointerup', e => {
 });
 window.addEventListener('pointercancel', () => { clearTimeout(G.timer); G.down = null; if (G.dragging) { G.dragging = false; document.querySelectorAll('.score').forEach(x => x.classList.remove('dragging')); renderGrid(); } });
 function onTap(i) {
+  if (UI.edit) { const c = G.cell && +G.cell.dataset.i === i ? G.cell : document.querySelector(`.score .cell[data-i="${i}"]`); if (c) openChordEdit(i, c); return; }
   const now = performance.now();
   const dbl = G.lastTap.i === i && now - G.lastTap.t < 350;
   G.lastTap = { i, t: dbl ? 0 : now };
@@ -851,7 +900,7 @@ function onTap(i) {
 document.addEventListener('click', e => { const g = e.target.closest('.score .go'); if (g) { e.stopPropagation(); playFrom(+g.dataset.go); } });
 document.addEventListener('keydown', e => {
   const c = e.target.closest && e.target.closest('.score .cell'); if (!c) return;
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); playFrom(+c.dataset.i); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (UI.edit) openChordEdit(+c.dataset.i, c); else playFrom(+c.dataset.i); }
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || !$('libSheet').hidden || !$('editSheet').hidden) return;
