@@ -121,7 +121,8 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 .progress{display:flex;gap:7px;flex-wrap:wrap;align-items:center;min-height:14px}
 .progress i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);display:block}
 .progress i.on{background:var(--accent);border-color:var(--accent)}
-.progress i.ci{border-color:var(--accent)} /* count-in: hollow accent dots that fill beat by beat */
+.progress i.ci{border-color:var(--accent);width:24px;height:24px;border-width:3px;margin-block:-5px} /* count-in: bigger hollow accent dots that fill beat by beat (the margin keeps the layout from jumping) */
+.progress:has(i.ci){gap:12px}
 .progress i.sep{width:2px;height:16px;border:0;border-radius:1px;background:var(--line);margin:0 3px}
 .bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;width:100%}
 .bar > span{display:block;height:100%;width:0;background:var(--accent)}
