@@ -12,7 +12,7 @@ export class AudioEngine {
     this.ctx = null;
     this.sets = {};        // inst -> [{midi, buf, off}]  or drums -> {name: [{buf, off}]}
     this.loading = {};
-    this.vol = { bass: 0.8, drums: 0.7, comp: 0.6, arp: 0.6, master: 0.9 };
+    this.vol = { bass: 0.8, drums: 0.7, comp: 0.6, arp: 0.65, master: 0.9 };
     this.onStatus = () => {};
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
@@ -137,7 +137,9 @@ export class AudioEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, curve = x => x * x; // perceptual-ish fader
     this.master.gain.setTargetAtTime(curve(this.vol.master) * 1.2, t, 0.02);
-    if (this.bus) for (const k of ['bass', 'drums', 'comp', 'arp']) this.bus[k].gain.setTargetAtTime(curve(this.vol[k]) * 1.3, t, 0.02);
+    if (this.bus) for (const k of ['bass', 'drums', 'comp']) this.bus[k].gain.setTargetAtTime(curve(this.vol[k]) * 1.3, t, 0.02);
+    // the arpeggio fader has a wider range: above 60 it keeps getting louder, up to 4× (+12 dB) the other faders at the top
+    if (this.bus) { const v = this.vol.arp; this.bus.arp.gain.setTargetAtTime(curve(v) * 1.3 * Math.pow(2, Math.max(0, v - 0.6) * 5), t, 0.02); }
   }
 
   /* ---------- playback ---------- */
