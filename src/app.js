@@ -724,13 +724,13 @@ const zoomBy = f => { S.bigZoom = Math.max(0.3, Math.min(1.8, (S.bigZoom || 1) *
 $('zoomOut').onclick = () => zoomBy(1 / 1.15);
 $('zoomIn').onclick = () => zoomBy(1.15);
 /* "Escolta l'arpegi": five note values (drawn as notes: quarter, dotted eighth, eighth, dotted sixteenth, sixteenth;
-   beats per note 1, 3/4, 1/2, 3/8, 1/4). Pressing one plays the arpeggios in it; pressing it again stops them. */
-const noteSVG = (flags, dot) => `<svg viewBox="0 0 20 28" aria-hidden="true"><ellipse cx="7" cy="22.5" rx="4.7" ry="3.3" transform="rotate(-22 7 22.5)"/><rect x="10.3" y="3" width="1.5" height="19"/>`
+   beats per note 1, 3/4, 1/2, 3/8, 1/4) and the eighth-note triplet (1/3 of a beat). Pressing one plays the arpeggios in it; pressing it again stops them. */
+const noteSVG = (flags, dot, tri) => `<svg viewBox="0 0 20 28" aria-hidden="true">${tri ? '<text x="0.5" y="9.5" font-size="10" font-weight="700" font-family="system-ui,sans-serif">3</text>' : ''}<ellipse cx="7" cy="22.5" rx="4.7" ry="3.3" transform="rotate(-22 7 22.5)"/><rect x="10.3" y="3" width="1.5" height="19"/>`
   + Array.from({ length: flags }, (_, f) => `<path d="M11.8 ${3 + f * 5.5}c.4 3.6 5.6 4.4 4.4 10.2c-.3-3.4-2.2-4.6-4.4-5.2z"/>`).join('')
   + (dot ? '<circle cx="15.6" cy="23.2" r="1.7"/>' : '') + '</svg>';
-const DURS = [[1, 'Negra', 0, 0], [0.75, 'Corxera amb punt', 1, 1], [0.5, 'Corxera', 1, 0], [0.375, 'Semicorxera amb punt', 2, 1], [0.25, 'Semicorxera', 2, 0]];
+const DURS = [[1, 'Negra', 0, 0], [0.75, 'Corxera amb punt', 1, 1], [0.5, 'Corxera', 1, 0], [1 / 3, 'Treset de corxeres', 1, 0, 1], [0.375, 'Semicorxera amb punt', 2, 1], [0.25, 'Semicorxera', 2, 0]];
 function renderListen() {
-  $('durSeg').innerHTML = DURS.map(([v, name, fl, dot]) => `<button data-v="${v}" aria-pressed="${!!S.listen && S.arpDur === v}" aria-label="${name}" title="${name}">${noteSVG(fl, dot)}</button>`).join('');
+  $('durSeg').innerHTML = DURS.map(([v, name, fl, dot, tri]) => `<button data-v="${v}" aria-pressed="${!!S.listen && S.arpDur === v}" aria-label="${name}" title="${name}">${noteSVG(fl, dot, tri)}</button>`).join('');
 }
 // a note value turns the arpeggio on in that value; pressing the one that is on turns it off
 $('durSeg').onclick = e => {
