@@ -36,7 +36,7 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
   - A cada volta, tries si surten arpegis nous o els mateixos.
 - **Acords (partitura):**
   - Els acords es mostren com en una partitura de jazz: arrel gran, alteració a dalt i qualitat petita a baix (Δ7, −7, ø7), baix invertit a sota, 4 compassos per línia, lletres de secció (A, B…) de l'iReal, compàs al principi, "%" per repetir el compàs anterior i doble barra final.
-  - **Partitura gran** obre la partitura a pantalla completa: 4 compassos per línia, o 8 en pantalles amples.
+  - **Partitura gran** obre la partitura a pantalla completa: 4 compassos per línia, o 8 en pantalles amples. A la pestanya Acords, dues icones a dalt a la dreta, que no es mouen quan baixes, obren la partitura gran i l'editor dels acords.
 - **Final i compte d'entrada:**
   - Quan s'acaba l'exercici (sense bucle), sona una sola vegada el primer acord, perquè se senti que s'ha acabat.
   - Compte d'entrada a la pestanya Mix: sense, 1 compàs o 2 compassos (per defecte, 1). Es veu com una rodoneta buida per temps del compàs que s'omple a cada pulsació.
@@ -90,7 +90,7 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
 - **Anticipacions:** de tant en tant, l'harmonia toca l'acord següent una corxera abans del temps fort, com és habitual
   en jazz i bossa.
 - **Exercicis:**
-  - Pots importar d'iReal Pro, escriure acords a mà o generar cicles amb els tipus d'acord en l'ordre que vulguis.
+  - Pots importar d'iReal Pro, escriure acords a mà o generar cicles amb els tipus d'acord en l'ordre que vulguis. Un semidisminuït es pot escriure Ch o Cm7b5 (amb ♭9: Chb9).
   - Els cicles poden anar per qualsevol interval: quartes, quintes, cromàtic, tons, terceres menors o majors (pujant
     o baixant) i trítons. Si un interval no passa per les dotze notes, el cicle continua des d'un semitò més enllà.
   - També hi ha l'opció «Aleatori»: les dotze fonamentals en un ordre a l'atzar, sense repetir-ne cap, i un ordre
