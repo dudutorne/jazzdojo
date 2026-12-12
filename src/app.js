@@ -1,5 +1,5 @@
 // JazzDojo app: state, persistence, scheduling loop and UI wiring.
-import { parseChord, pretty, chordParts, spellDegree, arpMidis, family, FLATS, DEGREES } from './theory.js';
+import { parseChord, pretty, chordParts, splitQuality, spellDegree, arpMidis, family, FLATS, DEGREES } from './theory.js';
 import { parseIReal, parseTextChords, eventsToText, generateCycle, cycleRoots, QUALS, CYCLES } from './ireal.js';
 import { ArpEngine } from './arps.js';
 import { Sequencer, layout } from './sequencer.js';
@@ -52,12 +52,12 @@ const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).sli
 const DEFAULT_IREAL = 'irealb://Acordes%209%20Y%20b9%201=Pierdomenico%20Ariel==Tango=C==1r34LbKcu7L9%5EBZ4C%5E9LZL9%5EbDZL9%5EbAZL%5E9bEZL9%5EbBZL9%5EFZGb%5E9L5TA%2A%5BL9bDZZA%5E9LL9bEZL9bBZL9FZ9LCB%2A%5B%209%5EGZL9%5EDZZAb9LL9%5EEZbEZL9ZB9LZL9b7FZL9b7CC%2A%5B%20%5D9GZL9DZL9AZL9EZBb7bL9bGZZL9b7Ab7b97AZL9b7EZL9b7BLZ9b7bGZL9b7bDZLb9LZDZL9b7%2DBZL9%5B%2ADC%2D9%2DbDZL9%2DbAZL9%2DEbZL9%2DbBZL9%2DFZL9LZGb%2D%209b7GDZLhb9LZA%2DEZLhbBZLhFZLhC%2AA%7B%5D%209%2DGZL9%2DDZL9bhLZA%2DEZL95%237bBbhLZBFZL5%237CB%2A%7B%7D%20hGLZhDZLhAZLhEZL%2Ch7%235LZGZLhb7DZL5%235LZA5%237EZL5%237BZL5%23b7GZL5%237bDZL5%237bLZA7%237bEZL%5E%2DbDZ7%235%20%7DAZL9%5E%2DbEZL9%5E%2DbZBL9%5E%2DFZL9%5E%2DCC%2A%5Bb%2D%5E9LGZL5%239LZGb%2D%5E9LZB%2D%5E9LZE%2D%5E9LZA%2D%5E9LZD%2D%5E9LZG%2D%5E9%20%5D%20=Latin%2DBrazil%3A%20Bossa%20Electric=60=1';
 function defaultExercise() {
   const s = parseIReal(DEFAULT_IREAL)[0];
-  // the half-diminished chords go round the cycle twice: the first time plain (with the 9), the second time with the ♭9
+  // the half-diminished and the 7♯5 chords go round the cycle twice: the first time with the 9, the second time with the ♭9
   const seen = new Set();
   for (const e of s.events) {
-    const m = /^([A-G][b#]?)h$/.exec(e.label || '');
+    const m = /^([A-G][b#]?)(h|7#5)$/.exec(e.label || '');
     if (!m) continue;
-    if (seen.has(m[1])) e.label = m[1] + 'hb9'; else seen.add(m[1]);
+    if (seen.has(e.label)) e.label += 'b9'; else seen.add(e.label);
   }
   return { ...s, id: 'demo0', title: 'Cicle de quartes · tots els acords de 9 i ♭9', style: 'swing', level: 'blanc', goals: ['cicle de quartes', 'extensions'], key: 'totes' };
 }
@@ -105,6 +105,14 @@ if (S.v < 14) {
   if (d && d.events.length === fresh.events.length && d.events.every((e, i) => e.label === fresh.events[i].label.replace(/hb9$/, 'h'))) { d.events = fresh.events; store.set('jd.library', library); }
   if (d) S.songId = 'demo0';
   S.v = 14;
+}
+// v15: the second round of 7♯5 chords is 7♯5♭9 too; the default exercise is the same for everyone, so it is put back as it is
+if (S.v < 15) {
+  const d = library.find(x => x.id === 'demo0'), fresh = defaultExercise();
+  if (d) { d.events = fresh.events; d.sections = fresh.sections; d.meter = fresh.meter; } else library.unshift(fresh);
+  store.set('jd.library', library);
+  S.songId = 'demo0';
+  S.v = 15;
 }
 S.complexity = S.complexity < 0.35 ? 0.2 : S.complexity <= 0.7 ? 0.5 : 1;
 const saveLib = () => store.set('jd.library', library);
@@ -470,8 +478,14 @@ function renderHelp() {
     const ev = seq.E[ix];
     // "chicken mode": also spell out the notes of the arpeggio on screen
     const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(ev.chord, d, arpOpts())).join(' ') : '';
-    return `<div class="c ${j === hi ? 'cur' : ''}"><div class="n">${esc(pretty(ev.label))}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
+    return `<div class="c ${j === hi ? 'cur' : ''}"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
   }).join('');
+}
+/** A chord name for the chord help: the tensions smaller than the root and the 7th; the half-diminished circle from the chart font. */
+function helpName(label) {
+  const c = chordParts(label), { base, ten } = splitQuality(c.q);
+  const hd = s => esc(s).replace(/ø/g, '<span class="hd">ø</span>');
+  return esc(c.root) + hd(base) + (ten ? `<span class="tn">${hd(ten)}</span>` : '') + (c.bass ? '/' + esc(c.bass) : '');
 }
 function setPlayIcon() {
   const on = P.playing && !P.paused;
@@ -541,7 +555,8 @@ function chordHTML(label) {
   const c = chordParts(label);
   if (c.root === 'N.C.') return '<span class="ch"><b class="rt nc">N.C.</b></span>';
   const acc = c.root.slice(1), q = c.q.replace(/^m(?!aj)/, '−');
-  return `<span class="ch"><b class="rt">${esc(c.root[0])}</b><span class="st"><span class="ac">${esc(acc)}</span><span class="ql">${esc(q)}</span>${c.bass ? `<span class="bs"><i>/</i>${esc(c.bass)}</span>` : ''}</span></span>`;
+  const { base, ten } = splitQuality(q); // the tensions smaller than the 7th
+  return `<span class="ch"><b class="rt">${esc(c.root[0])}</b><span class="st"><span class="ac">${esc(acc)}</span><span class="ql">${esc(base)}${ten ? `<span class="tn">${esc(ten)}</span>` : ''}</span>${c.bass ? `<span class="bs"><i>/</i>${esc(c.bass)}</span>` : ''}</span></span>`;
 }
 function scoreHTML(perLine) {
   const bpb = song.meter.num, E = seq.E;
@@ -1127,6 +1142,61 @@ $('editDup').onclick = () => {
 $('editClose').onclick = () => { $('editSheet').hidden = true; };
 $('howBtn').onclick = () => { $('howSheet').hidden = false; };
 $('howClose').onclick = () => { $('howSheet').hidden = true; };
+// "Has trobat un bug?": the description goes out as an e-mail to Edu, with the exercise and the device added at the end
+const BUG_MAIL = 'etorne8@gmail.com';
+// Formspree form that collects the messages (Edu's account: they reach his e-mail and stay in its dashboard).
+// While it is empty, «Envia» opens the e-mail app instead.
+const BUG_FORM = 'xrpkqzbz';
+const BUG_WHERE = [
+  ['iphone-home', 'iPhone: icona a la pantalla d\'inici'], ['iphone-safari', 'iPhone: Safari'], ['iphone-chrome', 'iPhone: Chrome'],
+  ['ipad', 'iPad'], ['android', 'Android'], ['mac-safari', 'Ordinador: Safari'], ['pc-chrome', 'Ordinador: Chrome'],
+  ['pc-firefox', 'Ordinador: Firefox'], ['pc-edge', 'Ordinador: Edge'], ['other', 'Altre / no ho sé'],
+];
+/** Where the app is running, sent along with the message. */
+function guessWhere() {
+  const ua = navigator.userAgent, home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (/iPhone|iPod/.test(ua)) return home ? 'iphone-home' : /CriOS/.test(ua) ? 'iphone-chrome' : 'iphone-safari';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ipad';
+  if (/Android/.test(ua)) return 'android';
+  if (/Edg\//.test(ua)) return 'pc-edge';
+  if (/Firefox\//.test(ua)) return 'pc-firefox';
+  if (/Chrome\//.test(ua)) return 'pc-chrome';
+  if (/Safari\//.test(ua)) return 'mac-safari';
+  return 'other';
+}
+$('bugBtn').onclick = () => {
+  $('bugSheet').hidden = false;
+  try { $('bugName').value ||= localStorage.getItem('jd.bugName') || ''; } catch (e) { /* ignore */ }
+  setTimeout(() => ($('bugName').value ? $('bugText') : $('bugName')).focus(), 50);
+};
+$('bugClose').onclick = () => { $('bugSheet').hidden = true; };
+$('bugSheet').onclick = e => { if (e.target === $('bugSheet')) $('bugSheet').hidden = true; };
+$('bugSend').onclick = async () => {
+  const txt = $('bugText').value.trim(), name = $('bugName').value.trim();
+  if (!txt) { toast('Escriu primer què ha passat.', true); $('bugText').focus(); return; }
+  try { localStorage.setItem('jd.bugName', name); } catch (e) { /* ignore */ }
+  // where it runs (iPhone home-screen icon, Safari, Chrome…) is worked out here, nobody has to say it
+  const where = (BUG_WHERE.find(w => w[0] === guessWhere()) || ['', ''])[1];
+  const body = `${txt}\n\n---\nNom: ${name || '—'}\nOn: ${where}\nExercici: ${song.title}\nAparell: ${navigator.userAgent}`;
+  if (BUG_FORM) {
+    const btn = $('bugSend'); btn.disabled = true;
+    try {
+      const r = await fetch(`https://formspree.io/f/${BUG_FORM}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ nom: name || '—', on: where, missatge: txt, exercici: song.title, aparell: navigator.userAgent, _subject: 'JazzDojo: bug o suggeriment' + (name ? ' (' + name + ')' : '') }),
+      });
+      if (!r.ok) throw new Error(r.status);
+      $('bugText').value = ''; $('bugSheet').hidden = true;
+      toast('Enviat! Moltes gràcies.');
+    } catch (err) {
+      toast('No s\'ha pogut enviar. Comprova la connexió i torna-ho a provar.', true);
+    } finally { btn.disabled = false; }
+    return;
+  }
+  const url = `mailto:${BUG_MAIL}?subject=${encodeURIComponent('JazzDojo: bug o suggeriment')}&body=${encodeURIComponent(body)}`;
+  // inside another page (the embedded copy) the e-mail app is opened from a new window
+  if (window.self !== window.top) window.open(url, '_blank'); else location.href = url;
+};
 $('howSheet').onclick = e => { if (e.target === $('howSheet')) $('howSheet').hidden = true; };
 $('editSheet').onclick = e => { if (e.target === $('editSheet')) $('editSheet').hidden = true; };
 

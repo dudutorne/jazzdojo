@@ -60,11 +60,15 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 .howbtn .howtxt{display:none}
 @media (min-width:760px){ .howbtn{width:auto;padding:0 14px 0 11px} .howbtn .howtxt{display:inline} }
 .sheet.how{max-width:560px}
+.sheet.how .hint a{color:inherit}
 .howlead{margin:0 0 6px;font-size:17px;line-height:1.45}
 .howsteps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.45}
 .howsteps li::marker{color:var(--accent);font-weight:700}
 .howkeys{margin:6px 0 0;font-size:14px;color:var(--muted)}
 @media (max-width:420px){ .brand .word{display:none} }
+/* narrow phones: the top bar keeps all its buttons on one line */
+@media (max-width:440px){ .top{gap:6px} .top .pill.round,.top .howbtn{width:38px;height:38px} .top #libBtn{padding:8px 11px} }
+@media (max-width:400px){ .top #libBtn .ico{display:none} }
 
 .layout{max-width:1200px;margin:0 auto;display:grid;gap:16px;grid-template-columns:1fr}
 @media (min-width:920px){ .layout{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:start} .panel{position:sticky;top:var(--toph, 0px);max-height:calc(100vh - 96px - var(--toph, 0px));overflow:auto} .panel .pane{gap:14px;padding:14px 16px} .panel .field{gap:6px} }
@@ -141,6 +145,9 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 .chords .c{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
 .chords .c .n{font-size:clamp(24px,5.5vw,36px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chords .c.cur{border-color:var(--accent);background:var(--accent-soft)}
+/* the half-diminished circle from the chart font: Saira's bold ø has a short stroke that does not cross the o */
+.chords .c .n .tn{font-size:.66em;margin-left:.04em}
+.chords .c .n .hd{font-family:"JD Chart",sans-serif;font-weight:700;font-size:.82em}
 .chords .c:not(.cur) .n{color:var(--muted);font-weight:600}
 .chords .notes{font-size:clamp(18px, 4.6vw, 24px);font-weight:600;color:var(--ink);margin-top:4px;line-height:1.25}
 .chords.chick{grid-template-columns:1.6fr 1fr 1fr}
@@ -210,6 +217,7 @@ textarea{resize:vertical;min-height:76px;font-size:15px}
 .ch .st{position:relative;display:flex;flex-direction:column;justify-content:space-between;margin-left:.03em;min-width:.1em}
 .ch .ac{font-family:"JD Saira",sans-serif;font-size:.6em;line-height:.9;font-weight:700;margin-top:-.08em}
 .ch .ql{font-size:.58em;line-height:1;font-weight:600;letter-spacing:0;margin-bottom:-.1em}
+.ch .ql .tn{font-size:.74em;margin-left:.03em}
 .ch .bs{position:absolute;left:-.1em;top:100%;margin-top:-.02em;font-size:.52em;line-height:1;font-weight:600;white-space:nowrap}
 .ch .bs i{font-style:normal;font-weight:400;display:inline-block;transform:scale(1.25,1.45) translateY(-.06em);margin-right:.06em;opacity:.85}
 .score .cell.sim{justify-content:center}
@@ -351,6 +359,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   <div class="brand" id="brand" aria-label="JazzDojo">{{svg:enso}}{{svg:wordmark}}</div>
   <span class="grow"></span>
   <button class="pill" id="libBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Exercicis</button>
+  <button class="pill howbtn" id="bugBtn" aria-label="Has trobat un bug?" title="Has trobat un bug?"><svg class="ico" viewBox="0 0 24 24"><path d="M8 9.5a4 4 0 0 1 8 0V15a4 4 0 0 1-8 0z"/><path d="M12 11v8M9 6.5 7.5 5M15 6.5 16.5 5M8 12H4.5M19.5 12H16M8 16.5l-3 1.5M16 16.5l3 1.5M8 9l-3-1.5M16 9l3-1.5"/></svg><span class="howtxt">Has trobat un bug?</span></button>
   <button class="pill howbtn" id="howBtn" aria-label="Com funciona?" title="Com funciona?"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 16.9v.2"/></svg><span class="howtxt">Com funciona?</span></button>
   <div class="langwrap"><button class="pill round" id="langBtn" aria-label="Canvia l'idioma" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M5.5 5c.8 3.3 3 6 6.5 7.5M10.5 5c-.8 3.6-3.4 6.8-7.5 8.5M12.5 21l4.5-10 4.5 10M14 17.5h6"/></svg></button>
     <div class="langmenu" id="langMenu" role="menu" hidden></div></div>
@@ -517,6 +526,15 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   </div>
 </div>
 
+<div class="scrim" id="bugSheet" hidden>
+  <div class="sheet how" role="dialog" aria-modal="true" aria-labelledby="bugTitle">
+    <div class="sheethead"><h2 id="bugTitle">Has trobat un bug?</h2><button class="secondary" id="bugClose">Tanca</button></div>
+    <p class="howlead">Descriu-lo i intentaré arreglar-lo. Obert a suggeriments també!</p>
+    <label class="field"><span class="lbl">Nom</span><input type="text" id="bugName" autocomplete="name" maxlength="80"></label>
+    <label class="field"><span class="lbl">Què ha passat?</span><textarea id="bugText" rows="6"></textarea></label>
+    <div class="row"><button class="primary" id="bugSend">Envia</button></div>
+  </div>
+</div>
 <div class="scrim" id="howSheet" hidden>
   <div class="sheet how" role="dialog" aria-modal="true" aria-labelledby="howTitle">
     <div class="sheethead"><h2 id="howTitle">Com funciona?</h2><button class="secondary" id="howClose">Tanca</button></div>

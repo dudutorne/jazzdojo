@@ -141,6 +141,13 @@ export function chordParts(label) {
   return m ? { root: m[1], q: m[2], bass: m[3] || '' } : { root: pr, q: '', bass: '' };
 }
 
+/** Splits a display quality (as chordParts gives it) into the chord itself (m, ø, °, Δ, sus and the first number: the 7th,
+ *  6th, or the 9/11/13 that stands for it) and the tensions after it (♭9, ♯5, ♯11, add…), which are set smaller. */
+export function splitQuality(q) {
+  const m = /^(mΔ|m|−|-|ø|°|Δ|\+|sus)?(\d+)?(.*)$/.exec(q || '');
+  return { base: (m[1] || '') + (m[2] || ''), ten: m[3] || '' };
+}
+
 /** Chord quality families used to organise and filter exercises. */
 export function family(chord) {
   if (!chord) return 'altres';
