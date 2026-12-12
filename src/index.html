@@ -14,16 +14,16 @@
 :root{
   /* dark (sumi ink) is the default theme */
   --bg:#17140F; --surface:#201C16; --surface-2:#2A251E; --line:#3A3329; --ink:#F1ECE1; --muted:#A69C8B;
-  --accent:#D9553E; --accent-ink:#FFF8F2; --accent-soft:#3B211A; --ok:#7FB77E; --warn:#E3A33B;
+  --hl:rgba(217,85,62,.1); --accent:#D9553E; --accent-ink:#FFF8F2; --accent-soft:#3B211A; --ok:#7FB77E; --warn:#E3A33B;
   --f:"JD Saira","Saira Semi Condensed",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:10px; color-scheme:dark;
 }
 :root[data-jd-theme="light"]{
   --bg:#EFEAE0; --surface:#FAF7F1; --surface-2:#E4DED2; --line:#D3CBBC; --ink:#17140F; --muted:#665E50;
-  --accent:#C23F2B; --accent-ink:#FFFFFF; --accent-soft:#F4DCD3; --ok:#2E7D4F; --warn:#9A6100; color-scheme:light }
+  --hl:rgba(194,63,43,.065); --accent:#C23F2B; --accent-ink:#FFFFFF; --accent-soft:#F4DCD3; --ok:#2E7D4F; --warn:#9A6100; color-scheme:light }
 @media (prefers-color-scheme: light){ :root[data-jd-theme="system"]{
   --bg:#EFEAE0; --surface:#FAF7F1; --surface-2:#E4DED2; --line:#D3CBBC; --ink:#17140F; --muted:#665E50;
-  --accent:#C23F2B; --accent-ink:#FFFFFF; --accent-soft:#F4DCD3; --ok:#2E7D4F; --warn:#9A6100; color-scheme:light } }
+  --hl:rgba(194,63,43,.065); --accent:#C23F2B; --accent-ink:#FFFFFF; --accent-soft:#F4DCD3; --ok:#2E7D4F; --warn:#9A6100; color-scheme:light } }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -36,6 +36,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+[data-jd-eff="light"] #themeBtn svg path{fill:currentColor}
 svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* header */
@@ -44,7 +45,100 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 .top::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:var(--bg);z-index:-1}
 .brand{display:flex;align-items:center;gap:8px;color:var(--ink);flex:none}
 .brand .mark{width:34px;height:34px}
-.brand .word{height:20px;width:auto}
+.brand .word{height:20px;width:auto;display:block}
+/* the two modes: digi (arpeggio digits) and substi (chord substitutions) */
+.brandtxt{display:flex;flex-direction:column;gap:2px}
+.modelbl{font-size:10.5px;line-height:1;font-weight:700;letter-spacing:.06em;color:var(--accent);text-transform:lowercase;padding-left:1px}
+.modelbl.swap{animation:jdlbl .5s ease}
+@keyframes jdlbl{0%{opacity:0;transform:translateY(-5px)}100%{opacity:1;transform:none}}
+.brand .mark > path:first-of-type{transform-box:view-box;transform-origin:150px 150px}
+.brand.spin .mark > path:first-of-type{animation:jdspin .85s cubic-bezier(.2,.75,.3,1)}
+@keyframes jdspin{to{transform:rotate(360deg)}}
+.modesw{display:flex;align-items:center;gap:7px;background:none;border:0;padding:4px 2px;margin-right:6px;flex:none;cursor:pointer;color:var(--muted)}
+.modesw .track{position:relative;width:38px;height:20px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);flex:none;transition:background-color .35s}
+.modesw .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.modesw .knob::before{content:"";position:absolute;inset:0;border-radius:999px;background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.modesw[aria-checked="true"] .knob{transform:translateX(18px)}
+.modesw.moving .knob::before{animation:jdsquash .5s ease}
+@keyframes jdsquash{35%{transform:scaleX(1.45) scaleY(.8)}70%{transform:scaleX(.92)}}
+.modesw .mi{display:grid;place-items:center;transition:color .35s,opacity .35s;opacity:.55}
+.modesw .mi svg{width:24px;height:24px;stroke-width:1.7}
+.modesw .msub .arr{stroke-width:1.05}
+.modesw .msub .tri{stroke-width:2.1}
+.modesw[aria-checked="false"] .mdigi,.modesw[aria-checked="true"] .msub{color:var(--accent);opacity:1}
+.modesw.moving[aria-checked="true"] .msub svg{animation:jdturn .7s cubic-bezier(.34,1.3,.64,1)}
+.modesw .mdigi .beam,.modesw .mdigi .n{fill:currentColor;stroke:none}
+.modesw .mdigi .stem{stroke-width:1.05}
+.modesw .mdigi .n{transform-box:fill-box;transform-origin:center}
+.modesw.moving[aria-checked="false"] .mdigi .n{animation:jdpop .32s ease both}
+.modesw.moving[aria-checked="false"] .mdigi .n2{animation-delay:.16s}
+.modesw.moving[aria-checked="false"] .mdigi .n3{animation-delay:.32s}
+@keyframes jdpop{50%{scale:1.5}}
+@keyframes jdturn{from{transform:rotate(-120deg) scale(.8)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){ .modesw .knob,.modesw .mi svg{transition:none} .brand.spin .mark > path:first-of-type,.modesw.moving .knob::before,.modelbl.swap,.modesw.moving .mi svg,.modesw.moving .mdigi .n{animation:none} }
+html.substi #rows,html.substi .stagebtns,html.substi #help,html.substi #tab-arp,html.substi #tab-str{display:none!important}
+html.substi #tab-sub{order:-1}
+html.substi .stage{gap:12px}
+html.substi .stage .subtools,html.substi #subWrap{order:1}
+.subwrap{position:relative}
+html:not(.substi) #subWrap{display:none}
+html.substi #progress:not(:has(.ci)){display:none}
+html.substi .stage{position:relative}
+html.substi{--accent:#D9A637; --accent-ink:#1E1605; --accent-soft:#33280F; --hl:rgba(217,166,55,.1)}
+html.substi[data-jd-eff="light"]{--accent:#A6740B; --accent-ink:#FFFFFF; --accent-soft:#F1E3C2; --hl:rgba(196,140,20,.08)}
+.brand .mark > path:first-of-type{transition:fill .5s}
+html.substi .brand .mark > path:first-of-type{fill:var(--accent)}
+.setsbtn{display:none}
+html.substi .setsbtn{display:block;position:absolute;top:36px;right:24px;background:none;border:0;padding:2px 0;font-size:15px;font-weight:600;color:var(--muted);max-width:min(34%, 180px);z-index:2;text-align:right}
+html.substi .setsbtn:hover{color:var(--ink)}
+html.substi .setsbtn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.substi .setsbtn.on{color:var(--accent);border-color:var(--accent)}
+html.substi .exhead{width:auto;max-width:calc(100% - min(36%, 190px))}
+html.substi .exchev{display:none}
+html.substi #progress{position:absolute;left:0;right:0;top:-24px;justify-content:center;z-index:5;pointer-events:none}
+html.substi #progress i.ci{width:26px;height:26px;border-width:3px;background:var(--surface)}
+html.substi #progress i.ci.on{background:var(--accent)}
+html.substi #progress:has(.ci){gap:14px}
+html.substi .stagehead:not(:has(.countin:not(:empty))){display:none}
+@media (max-width:420px){ .brandtxt{display:none} .score.subs .cell .subs{font-size:.7em} }
+html:not(.substi) #tab-sub,html:not(.substi) #subGrid{display:none!important}
+html.substi #boxText,html.substi #boxGen{display:none}
+/* the chart on the left in substi mode: each chord with its substitutes underneath, in the accent colour */
+.score.subs{--fs:clamp(26px, 4.4vw, 42px);gap:calc(var(--fs) * .8)}
+.score.subs .sbar{min-height:calc(var(--fs) * 1.5)}
+.score.subs .sline.withsub .sbar{min-height:calc(var(--fs) * 2.75)}
+.score.subs .cell{align-items:flex-start;padding-top:calc(var(--fs) * .28)}
+.score.subs .cell.sim,.score.subs .cell.slash{padding-top:calc(var(--fs) * .35)}
+.score.subs .sline.withsub .cell{overflow:visible}
+.score.subs .cell .subs{position:absolute;left:3px;top:calc(var(--fs) * 1.5);color:var(--accent);pointer-events:none}
+.score.subs .cell.playing .subs{color:var(--accent)}
+.stage .subtools{display:flex;justify-content:flex-end;gap:8px;margin:-6px 0 -10px}
+#subHideBtn[aria-pressed="false"] .slash{display:none}
+.stage .subtools .pill{width:34px;height:34px;padding:0;justify-content:center}
+.stage .subtools .pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage .subtools .ico{width:16px;height:16px}
+html:not(.substi) .stage .subtools{display:none}
+.subform{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end}
+.subform label{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);font-weight:600;padding-left:1px}
+.subform label > span{padding-left:10px}
+.subform label:first-child{flex:1.2 1 0}
+.subform label.narrow{flex:.9 1 0}
+.subform label.deg{flex:1.15 1 0}
+.subform label#subDirBox{flex:1 1 0}
+.subform label.wide{flex:2.4 1 0}
+.subform select,.subform input{width:100%;min-width:0;height:40px;font-size:15px;font-weight:500;color:var(--ink);border-radius:9px}
+.subform select{-webkit-appearance:none;appearance:none;padding:0 24px 0 10px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23948a79' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;background-size:10px 7px}
+.subform select:focus,.subform select:focus-visible{outline:none;border-color:var(--line)}
+.subform input{padding:0 10px}
+.subform .addbtn{flex:none;height:40px;padding:0 13px;font-size:15px;border-radius:9px}
+.sublist{display:flex;flex-direction:column;gap:6px}
+.subitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;background:var(--bg)}
+.subitem .t{flex:1;font-weight:400}
+.subitem .t b{font-weight:700}
+.subitem .t small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.subitem .ex{color:var(--accent);font-weight:700;white-space:nowrap}
 @media (max-width:360px){ .brand .word{display:none} }
 .songbtn small{color:var(--muted);white-space:nowrap}
 .pill{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 14px;font-weight:600;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
@@ -58,8 +152,9 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 .top .pill.round{flex:none}
 .howbtn{flex:none;width:42px;height:42px;padding:0;justify-content:center}
 .howbtn .howtxt{display:none}
-@media (min-width:760px){ .howbtn{width:auto;padding:0 14px 0 11px} .howbtn .howtxt{display:inline} #howBtn{padding:0 16px} #howBtn .ico{display:none} }
+@media (min-width:760px){ .howbtn{width:auto;padding:0 14px 0 11px} .howbtn .howtxt{display:inline} #howBtn{width:42px;padding:0} }
 .sheet.how{max-width:560px}
+.sheet.narrowsheet{max-width:440px}
 .sheet.how .hint a{color:inherit}
 .howlead{margin:0 0 6px;font-size:17px;line-height:1.45}
 .howsteps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;line-height:1.45}
@@ -68,7 +163,8 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 @media (max-width:420px){ .brand .word{display:none} }
 /* narrow phones: the top bar keeps all its buttons on one line */
 @media (max-width:440px){ .top{gap:6px} .top .pill.round,.top .howbtn{width:38px;height:38px} .top #libBtn{padding:8px 11px} }
-@media (max-width:400px){ .top #libBtn .ico{display:none} }
+@media (max-width:470px){ .top #libBtn{width:38px;height:38px;padding:0;justify-content:center;flex:none} .top #libBtn .libtxt{display:none} .modesw{margin-right:2px;gap:4px} .modesw .mi svg{width:21px;height:21px} }
+@media (max-width:380px){ .top{gap:4px} .top .pill.round,.top .howbtn,.top #libBtn{width:35px;height:35px} .modesw .track{width:32px} .modesw[aria-checked="true"] .knob{transform:translateX(12px)} }
 
 .layout{max-width:1200px;margin:0 auto;display:grid;gap:16px;grid-template-columns:1fr}
 @media (min-width:920px){ .layout{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:start} .panel{position:sticky;top:var(--toph, 0px);max-height:calc(100vh - 96px - var(--toph, 0px));overflow:auto} .panel .pane{gap:14px;padding:14px 16px} .panel .field{gap:6px} }
@@ -168,7 +264,7 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 @media (max-width:919px){ .strtools{top:calc(var(--toph, 0px) + var(--tabsh, 52px) + 6px)} }
 .bigbtn .ico{width:16px;height:16px}
 #pane-str .score{padding-right:34px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);position:sticky;top:var(--tabtop, 0px);background:var(--surface);border-radius:20px 20px 0 0;z-index:2}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-bottom:1px solid var(--line);position:sticky;top:var(--tabtop, 0px);background:var(--surface);border-radius:20px 20px 0 0;z-index:2}
 @media (max-width:919px){ .tabs{--tabtop:var(--toph, 0px)} }
 .tabs button{background:none;border:0;padding:14px 6px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
@@ -207,7 +303,8 @@ textarea{resize:vertical;min-height:76px;font-size:15px}
 .sbar.secL{padding-left:7px}
 .sbar.empty{border-right-color:transparent}
 .sbar .sec{position:absolute;left:-2px;top:calc(var(--fs) * -.78);font:700 calc(var(--fs) * .5)/1 "JD Chart","JD Saira",sans-serif;background:var(--ink);color:var(--bg);padding:1px 3px 0;border-radius:2px}
-.sbar .ts{display:flex;flex-direction:column;justify-content:center;font-size:calc(var(--fs) * .55);line-height:.85;margin-right:3px;flex-shrink:0}
+.sbar .ts{position:absolute;right:calc(100% + 1.5px + var(--fs) * .1);top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;font-size:calc(var(--fs) * .55);line-height:.85}
+.score{padding-left:calc(var(--fs) * .5)}
 .sbar .ts b{display:block;text-align:center}
 .score .cell{flex:var(--b,1) 1 auto;min-width:0;display:flex;align-items:center;padding:0 3px;border-radius:6px;cursor:pointer;position:relative;font-size:calc(var(--fs) * var(--k,1));line-height:1;white-space:nowrap;overflow:hidden;color:var(--ink)}
 /* chord symbol: root, a stack with the accidental on top and the quality at the foot, and the slash bass below */
@@ -223,23 +320,26 @@ textarea{resize:vertical;min-height:76px;font-size:15px}
 .score .cell.sim{justify-content:center}
 .score .cell.sim svg{width:calc(var(--fs) * .95);height:auto}
 .score .cell.slash{color:var(--muted);font-size:calc(var(--fs) * .7)}
-.score .cell.inrange{background:var(--accent-soft)}
-.score .cell.start{box-shadow:inset 0 -3px 0 var(--ok)}
+html:not(.jdplaying) .score .cell.inrange{background:var(--hl)}
+html.jdplaying .score .cell.inrange::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--fs) * .16);background:var(--hl);pointer-events:none}
 .score .cell.bad{color:var(--warn)}
-.score .cell.playing{background:var(--ink);color:var(--bg)}
+.score .cell.playing{background:var(--hl);border-radius:0}
 /* edit mode: the chords look tappable; the one being changed is marked */
 .score.editing .cell:not(.slash):not(.sim){outline:1.5px dashed var(--line);outline-offset:-3px}
 .score.editing .cell.edcell{background:var(--accent-soft);outline:2px solid var(--accent)}
 #editBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chorded{position:fixed;z-index:45;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;width:min(250px, calc(100vw - 16px))}
-.chorded form{display:flex;gap:6px;align-items:center}
+.chorded form{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chorded .edlbl{flex:0 0 100%;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:-3px}
+.chorded .subin{color:var(--accent)}
+.chorded:has(.subin) input{flex:1 1 140px}
 .chorded input{flex:1;min-width:0;font:600 20px/1.2 "JD Saira",system-ui,sans-serif;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .chorded .pill.round{width:40px;height:40px;padding:0;justify-content:center;flex:none;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chorded .chordmsg{color:var(--warn);font-size:13px}
 .chorded .linkbtn{align-self:flex-start;background:none;border:0;padding:2px 4px;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
-.score .cell.playing.slash{color:var(--bg)}
+
 .score.dragging .cell{cursor:grabbing}
-.score .cell .go{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2}
+.score .cell .go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2}
 .score .cell .go svg{width:16px;height:16px;fill:currentColor}
 .score.big{--fs:calc(clamp(28px, 7.4vw, 58px) * var(--z, 1))}
 @media (min-width:1000px){ .score.big{--fs:calc(clamp(28px, 3.6vw, 52px) * var(--z, 1))} }
@@ -274,6 +374,10 @@ textarea{resize:vertical;min-height:76px;font-size:15px}
 .loopbtn[data-on="1"][data-mode="range"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .loopbtn[data-on="1"]{border-color:var(--accent);color:var(--accent)}
 .loopbtn .st{display:none}
+.reps{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);height:40px;flex:none}
+.reps button{border:0;background:none;width:30px;height:38px;font-size:18px;color:var(--muted)}
+.reps output{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+html:not(.loopoff) .reps{opacity:.45}
 .tempo{margin-left:auto;display:flex;align-items:center;gap:8px}
 .tempo .stepper button{width:40px;height:46px}
 .tempo output{font-size:20px;min-width:52px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:6px}
@@ -356,11 +460,12 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
 </style>
 <!--BODY-->
 <header class="top">
-  <div class="brand" id="brand" aria-label="JazzDojo">{{svg:enso}}{{svg:wordmark}}</div>
+  <div class="brand" id="brand" aria-label="JazzDojo">{{svg:enso}}<span class="brandtxt">{{svg:wordmark}}<span class="modelbl" id="modeLbl">digitacions</span></span></div>
   <span class="grow"></span>
-  <button class="pill" id="libBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Exercicis</button>
+  <button class="modesw" id="modeSw" role="switch" aria-checked="false" aria-label="Mode substitucions" title="Digitacions / Substitucions"><span class="mi mdigi"><svg class="ico" viewBox="0 0 24 24"><path class="beam" d="M7.4 2.2 20.4 7v2.6L7.4 4.8z"/><path class="stem" d="M7.4 3v8.2M13.9 5.4v9.9M20.4 7.8v11"/><g transform="rotate(-22 5.2 11.6)"><ellipse class="n n1" cx="5.2" cy="11.6" rx="2.55" ry="1.9"/></g><g transform="rotate(-22 11.7 15.6)"><ellipse class="n n2" cx="11.7" cy="15.6" rx="2.55" ry="1.9"/></g><g transform="rotate(-22 18.2 19.2)"><ellipse class="n n3" cx="18.2" cy="19.2" rx="2.55" ry="1.9"/></g></svg></span><span class="track"><span class="knob"></span></span><span class="mi msub"><svg class="ico" viewBox="0 0 24 24"><path class="tri" d="M12.00 4.90 L18.58 16.30 L5.42 16.30z"/><g class="arr"><path d="M14.54 2.53A9.8 9.8 0 0 1 21.47 14.54"/><path d="M23.14 13.12L21.47 14.54L20.72 12.47"/><path d="M18.93 18.93A9.8 9.8 0 0 1 5.07 18.93"/><path d="M5.46 21.09L5.07 18.93L7.23 19.32"/><path d="M2.53 14.54A9.8 9.8 0 0 1 9.46 2.53"/><path d="M7.40 1.79L9.46 2.53L8.05 4.21"/></g></svg></span></button>
+  <button class="pill" id="libBtn" aria-label="Exercicis"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="libtxt">Exercicis</span></button>
   <button class="pill howbtn" id="bugBtn" aria-label="Has trobat un bug?" title="Has trobat un bug?"><svg class="ico" viewBox="0 0 24 24"><path d="M8 9.5a4 4 0 0 1 8 0V15a4 4 0 0 1-8 0z"/><path d="M12 11v8M9 6.5 7.5 5M15 6.5 16.5 5M8 12H4.5M19.5 12H16M8 16.5l-3 1.5M16 16.5l3 1.5M8 9l-3-1.5M16 9l3-1.5"/></svg><span class="howtxt">Bug?</span></button>
-  <button class="pill howbtn" id="howBtn" aria-label="Com funciona?" title="Com funciona?"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 16.9v.2"/></svg><span class="howtxt">Com funciona</span></button>
+  <button class="pill howbtn" id="howBtn" aria-label="Com funciona?" title="Com funciona?"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 16.9v.2"/></svg></button>
   <div class="langwrap"><button class="pill round" id="langBtn" aria-label="Canvia l'idioma" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M5.5 5c.8 3.3 3 6 6.5 7.5M10.5 5c-.8 3.6-3.4 6.8-7.5 8.5M12.5 21l4.5-10 4.5 10M14 17.5h6"/></svg></button>
     <div class="langmenu" id="langMenu" role="menu" hidden></div></div>
   <button class="pill round" id="themeBtn" aria-label="Canvia el tema"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -372,8 +477,11 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
       <span class="exhead-body"><span class="extitle-big" id="songTitle">—</span><span id="songMeta" hidden></span><span id="songBelt" hidden></span></span>
       <svg class="ico exchev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
     </button>
+    <button class="setsbtn" id="setsBtn" title="Sets de substitucions"><span id="setsLbl">Sense set</span></button>
     <div class="stagehead"><div class="eyebrow" id="stageLbl"></div><div class="row"><span class="countin" id="countLbl"></span><span class="flash" id="chordFlash">Canvi d'acord</span></div></div>
     <div class="rows" id="rows" aria-live="polite"></div>
+    <div class="subtools"><button class="pill" id="subHideBtn" aria-pressed="false" aria-label="Amaga les substitucions" title="Amaga les substitucions"><svg class="ico" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4 20 20 4"/></svg></button><button class="pill" id="subEditBtn" aria-pressed="false" aria-label="Edita els acords" title="Edita els acords"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+    <div class="subwrap" id="subWrap"><div class="score subs" id="subGrid"></div></div>
     <div id="progress" class="progress" aria-hidden="true"></div>
     <div class="stagebtns">
       <button class="helpbtn" id="helpBtn" aria-pressed="false">Mostra l'acord <kbd>A</kbd></button>
@@ -392,6 +500,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
       <button role="tab" id="tab-arp" aria-selected="true" data-pane="pane-arp">Arpegis</button>
       <button role="tab" id="tab-so" aria-selected="false" data-pane="pane-so">Mix</button>
       <button role="tab" id="tab-str" aria-selected="false" data-pane="pane-str">Acords</button>
+      <button role="tab" id="tab-sub" aria-selected="false" data-pane="pane-sub">Substitucions</button>
     </div>
 
     <div class="pane" id="pane-arp">
@@ -423,6 +532,23 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
           <div class="stepper"><button id="leadMinus" aria-label="Menys antelació">−</button><output id="leadOut">1</output><button id="leadPlus" aria-label="Més antelació">+</button></div></div></div>
     </div>
 
+    <div class="pane" id="pane-sub" hidden>
+      <div class="field"><div class="lbl">Afegeix una substitució</div>
+        <div class="seg" id="subKind"><button data-v="rel">Relatiu</button><button data-v="do">Do mòbil</button></div>
+        <div class="subform" id="subRelBox"><label><span>Substitució</span><select id="subType"></select></label><label id="subDirBox"><span>Direcció</span><select id="subDir"></select></label>
+          <label class="narrow deg"><span>De quin acord</span><select id="subDeg"></select></label><label class="narrow"><span>On apareix</span><select id="subWhere"></select></label><button class="primary addbtn" id="subAdd">Afegeix</button></div>
+        <div class="subform" id="subDoBox" hidden><label class="wide"><span>Acord en Do</span><input type="text" id="subDoIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="p. ex. Fm7"></label>
+          <label class="narrow"><span>On apareix</span><select id="subDoWhere"></select></label><button class="primary addbtn" id="subDoAdd">Afegeix</button></div></div>
+      <div class="field"><div class="row"><div class="lbl grow">Substitucions actives</div><button class="small-btn" id="subSave">Desa el set</button><button class="small-btn" id="subClear">Esborra-les totes</button></div>
+        <div class="row" id="subSaveRow" hidden><input type="text" id="subSetName" class="grow" placeholder="Nom del set" maxlength="40" aria-label="Nom del set"><button class="primary addbtn" id="subSetOk">Desa</button></div>
+        <div class="sublist" id="subList"></div></div>
+
+      <div class="field"><div class="lbl">A cada to i a cada volta del bucle</div><div class="seg" id="subVary"></div>
+        <div class="field" id="subLapOpts" hidden>
+          <div class="row"><span class="hint grow">Canvia cada</span><div class="stepper"><button id="subEveryMinus" aria-label="Menys">−</button><output id="subEveryOut">1</output><button id="subEveryPlus" aria-label="Més">+</button></div><span class="hint" id="subEveryLbl">volta</span></div>
+          <label class="chicken"><input type="checkbox" id="subAheadChk"> Mostra la següent un compàs abans</label></div></div>
+    </div>
+
     <div class="pane" id="pane-so" hidden>
       <div class="field"><div class="seg" id="styleSeg" aria-label="Estil"><button data-v="swing">Swing</button><button data-v="bossa">Bossa</button><button data-v="even">Pop</button><button data-v="ballad">Balada</button></div></div>
       <div class="field"><div class="seg" id="harmSeg" aria-label="Harmonia"><button data-v="piano">Piano</button><button data-v="rhodes">Rhodes</button><button data-v="guitar">Guitarra</button></div></div>
@@ -449,6 +575,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     <button class="tbtn play" id="playBtn" aria-label="Reprodueix"><svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5.5v13l11-6.5z"/></svg></button>
     <button class="loopbtn" id="loopBtn" data-on="0" aria-label="Bucle">
       <svg class="ico" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
+    <div class="reps" title="Quantes voltes a tot l'exercici"><button id="repsMinus" aria-label="Menys voltes">−</button><output id="repsOut">1×</output><button id="repsPlus" aria-label="Més voltes">+</button></div>
     <div class="tempo">
       <select id="meterSel" class="meter" aria-label="Compàs"></select>
       <select id="groupSel" class="meter" aria-label="Agrupament" hidden></select>
@@ -497,7 +624,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
       <div class="msg" id="importMsg" hidden></div>
     </div>
 
-    <div class="box">
+    <div class="box" id="boxText">
       <h3>Escriu els acords</h3>
       <textarea id="textIn" placeholder="Cmaj9 | Fmaj9 | Bb7 Eb7 | Ab^7 | %" spellcheck="false"></textarea>
       <div class="hint">Cada | és un compàs; dos acords dins un compàs es reparteixen el temps; % repeteix l'acord anterior. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).</div>
@@ -505,7 +632,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
       <div class="msg" id="textMsg" hidden></div>
     </div>
 
-    <div class="box">
+    <div class="box" id="boxGen">
       <h3>Crea un exercici per cicles</h3>
       <div class="field"><div class="lbl">Tipus d'acord, en l'ordre que els vols tocar</div><div class="chips qchips" id="genQual"></div></div>
       <div class="cols">
@@ -526,6 +653,13 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   </div>
 </div>
 
+<div class="scrim" id="setSheet" hidden>
+  <div class="sheet narrowsheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheethead"><h2 id="setTitle">Sets de substitucions</h2><button class="secondary" id="setClose">Tanca</button></div>
+    <div class="row"><input type="text" id="setNameNew" class="grow" placeholder="Nom per a les substitucions d'ara" maxlength="40" aria-label="Nom del set"><button class="primary" id="setNameOk">Desa</button></div>
+    <div class="exlist" id="setList"></div>
+  </div>
+</div>
 <div class="scrim" id="bugSheet" hidden>
   <div class="sheet how" role="dialog" aria-modal="true" aria-labelledby="bugTitle">
     <div class="sheethead"><h2 id="bugTitle">Has trobat un bug?</h2><button class="secondary" id="bugClose">Tanca</button></div>

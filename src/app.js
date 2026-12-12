@@ -7,6 +7,7 @@ import { Groove, swingRatio } from './groove.js';
 import { METERS, GROUPINGS, groupsOf, meterGrid, groupLabel } from './meter.js';
 import { AudioEngine } from './audio.js';
 import { getLang, setLang, startI18n, LANGS, LANG_NAMES } from './i18n.js';
+import { SUB_TYPES, SUB_DIRS, SUB_DEGREES, SUB_WHERE, normRule, ruleShifts, ruleName, doAsInterval, findRoles, substitute, subCandidates, pickSubs } from './subs.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,9 +23,11 @@ const DEF = {
   degrees: [1, 3, 5, 7, 9], len: 5, source: 'random', order: 'shuffle',
   sets: [{ id: 'set1', name: 'Bàsics', text: '13579, 53971, 97531, 35791, 1357, 7531' }], setId: 'set1',
   change: 'chord', every: { beats: 2, bars: 2 }, syncChord: true, laps: 'new',
-  leadBeats: 2, harmonyPop: 'piano', countBars: 1, complexity: 0.5, harmony: 'piano', theme: 'dark', vol: { bass: 0.35, drums: 0.7, comp: 0.6, arp: 0.65, master: 0.85 },
+  leadBeats: 2, harmonyPop: 'piano', countBars: 1, complexity: 0.5, harmony: 'piano', theme: 'system', vol: { bass: 0.35, drums: 0.7, comp: 0.6, arp: 0.65, master: 0.85 },
   listen: true, arpDur: 0.5, bigDig: true, bigAll: false, bigZoom: 1.3225,
   songId: null, songPrefs: {},
+  // substi mode: its own exercise and the substitutions that are on ({t: type, d: degree of the ii–V–I})
+  mode: 'digi', subSongId: 'sub1', subRules: [{ t: 'tri', dir: null, d: 'V', w: 'V' }], subVary: 'same', subEvery: 1, subAhead: true, subKind: 'rel', subSets: [], subSetName: '',
 };
 const S = Object.assign({}, DEF, store.get('jd.settings', {}));
 S.vol = Object.assign({}, DEF.vol, S.vol || {});
@@ -60,6 +63,19 @@ function defaultExercise() {
     if (seen.has(e.label)) e.label += 'b9'; else seen.add(e.label);
   }
   return { ...s, id: 'demo0', title: 'Cicle de quartes · tots els acords de 9 i ♭9', style: 'swing', level: 'blanc', goals: ['cicle de quartes', 'extensions'], key: 'totes' };
+}
+// the exercises of substi mode: ii–V–I in the 12 keys (major, minor) and ii–V–I by tones
+const SUBSTI_IREAL = [
+  ['sub1', 'irealb://II%2DV%2DI%20in%2012%20Major%20Keys=Exercise==Medium%20Swing=C==1r34LbKcu7cKQyX%2D7XyQyX7C%7CQyX7%2DGZL%20clKQyX7%5EC%7CQyX7G%7CQ%7CF%5E7D44T%5BX7%5EbEC%2D7XybB%7CQyX7%2DFZL%20lcQKyX7%5EbB%7CQyX7F%7CQ7XyQ%7C%7CZL%20lQyX7b%20LZBb7%2DbEZL%20lcKQyX7b%5EA%7CQyX7bE%7CQyX7%2DXyQ%7CAlcKQyQyX7%2DXyQKclcKQyX7%5EbG%7CQyXb7D%7CQyX7%2DbA%7CZL%20l%20LZC%237%5EbD%7CX7%2DBZyQ%7CB%5EQyX7%5EE%7CQyX7B%7CQXy7%2D%23FZL%20lcKQyX7Kcl%20LX7%23F%7CX7%2DAZXyQ%7CAQyX7%5ED%7CQyX7A%7CQXy7%2DEZL%20lcKQyX7%5EKcl%20L7E%7CQyyQ%7CD7XyQ%7CG%5E7XyQKcl%20%20Z%20==65=2'],
+  ['sub2', 'irealb://II%2DV%2DI%20in%2012%20Minor%20Keys=Exercise==Medium%20Swing=C%2D==1r34LbKcu7%7CQyX9%2D7b5XyX5b7%2DGZL%20lcKQXy6%2DC%7CQyX9b7G%7CQyQ%7CC7bD44T%5ByX5b7QKcl%20lcKQyX6%2DbB%7CQyXb97F%7CQyX5b7%2DC%7CZL%20LZF%2DyX6%2DFQyX6%2Db9XyQX9b7bE%7CQyX5b7%2DBbZL%20lcKQyX6%2DbE%7CyQ%7CAb7bB%7CQC%7CQyXZD%23%2D7G%7CZL%20lcKQyX6%2D%23%7CCQyX9b7%23G%7CQyX5b%23%2D7b5L%20lcK%20lcKQyQ%7CF%23%7CQyX9b7%23F%7CQyX57b%2D%23CZL%20lcKQyX6%2DB%2D6XyX9b7%23A%7CQyX7b5XyQyX5b7%2DBZL%20lcKyQX6%2DE%7CQyX9b7B%7CQ%7CE7b9%2D%23FZLD%7CQyXKcl%20LZL%20lcKQyX6%2DD%7CQXy9b7A%7CQyX5b7%2DEZA%2D7b5QyX6%2D7b9XyQ%7CG%2D6XyQKcl%20%20Z%20==0=0'],
+  ['sub3', 'irealb://II%2DV%2DI%20Per%20tons=Aaron==Medium%20Swing=C==1r34LbKcu7QyX7%5E%2D7XyQX7F%7CQyX7%2DC%7B%7DQyxX%7CQyX7%5EC%7CQyX7G%7CyQ%7CBbD44T%7BQyX7%23%7D%7BBb%2D7%2D%23G%7B%7DQyXx%7CQyX%5E7bA%7CQyX7bE%7CQyX7XyQ%7CCQyXx%7CA%7CQyXXyQ%7CxQyXx%7CQyX7%5EE%7CQy7XB%7CQyX7%2D%23F%7B%7DQyX%7D%7BE%2D77%5E%23F%7C%2D%23C%7B%7DD%5E7XyQyX7%5EbD%7CQyX7bAQ%7CyX7%2DbE%7B%7DQyXx%7CQ%7CxXyQ%7CQyX7%7DQyXxF%237Xy%5EA%7CQyX7E%7CQyX7%2D%7BB%7DQyXx%7CQyX7%5EB%7CQ7XyQ%7C%7CQyX7yXx%7CQyQ%7CD7%7CQyX7C%7CQyX7%2DG%7BQ%7DyXx%7CQyX7%5EG%7CQyXF%5E7XyX7%2DA%7BQ%7D%7BF%2D7XyQ%7CBb7XyQ%7CEb%5E7XyQ%7CxXyQ%7D%20=Jazz%2DMedium%20Swing=100=4'],
+];
+/** Chords held for several whole bars become one chord per bar (drawn as %), so each bar can be picked on its own. */
+function barByBar(events) {
+  return events.flatMap(e => (Number.isInteger(e.bars) && e.bars > 1 ? Array.from({ length: e.bars }, () => ({ ...e, bars: 1 })) : [e]));
+}
+function substiExercises() {
+  return SUBSTI_IREAL.map(([id, url]) => { const s = parseIReal(url)[0]; return { ...s, events: barByBar(s.events), id, mode: 'substi', style: 'swing', level: 'blanc', goals: ['ii-V-I', 'substitucions'], key: 'totes' }; });
 }
 function seedLibrary() {
   const a = generateCycle(['^9', '9', '-9'], 5, 0, 1);
@@ -114,6 +130,21 @@ if (S.v < 15) {
   S.songId = 'demo0';
   S.v = 15;
 }
+S.subRules = (S.subRules || []).map(normRule).filter(Boolean);
+// v17: the theme follows the computer (light or dark) until you choose one
+if ((S.v || 0) >= 16 && S.v < 17) { S.theme = 'system'; S.v = 17; }
+// v16: substi mode and its three exercises
+if (S.v < 16) {
+  for (const x of substiExercises()) if (!library.some(s => s.id === x.id)) library.push(x);
+  store.set('jd.library', library);
+  S.v = 17;
+}
+// v18: in substi exercises, one chord per bar
+if (S.v < 18) {
+  for (const s of library) if (s.mode === 'substi' && s.events.some(e => Number.isInteger(e.bars) && e.bars > 1)) { s.events = barByBar(s.events); delete s.subEdits; delete s.subRoleEdits; }
+  store.set('jd.library', library);
+  S.v = 18;
+}
 S.complexity = S.complexity < 0.35 ? 0.2 : S.complexity <= 0.7 ? 0.5 : 1;
 const saveLib = () => store.set('jd.library', library);
 
@@ -146,8 +177,10 @@ const chordForSlot = k => P.slotChord[k] || null;
 const arpAt = k => arps.at(k, chordForSlot);
 
 function seqCfg() {
+  // "voltes": with no loop on, the exercise is played that many times
+  const reps = S.reps || 1, loop = UI.loop === 'off' && reps > 1 && seq && seq.lap < reps ? 'all' : UI.loop;
   return {
-    loop: UI.loop, range: UI.range, change: S.change, every: S.every[S.change] || 1,
+    loop, range: UI.range, change: S.change, every: S.every[S.change] || 1,
     seconds: S.every.seconds, syncChord: true, laps: S.laps, // a new chord always brings a new arpeggio
   };
 }
@@ -157,12 +190,17 @@ function buildSeq() {
   seq = new Sequencer({ meter, events }, seqCfg);
 }
 
+/** The exercises of the mode that is on (digi or substi). */
+const modeLib = () => library.filter(s => (s.mode || 'digi') === S.mode);
 function loadSong(id) {
   stop();
   if (UI.edit) setEditMode(false);
-  song = library.find(s => s.id === id) || library[0];
+  if (S.mode === 'substi' && !modeLib().length) { library.push(...substiExercises()); store.set('jd.library', library); }
+  const mine = modeLib();
+  song = mine.find(s => s.id === id) || mine[0] || library[0];
   song.meter ||= { num: 4, den: 4 };
-  S.songId = song.id; saveS();
+  if (S.mode === 'substi') S.subSongId = song.id; else S.songId = song.id;
+  saveS();
   arps.reset();
   buildSeq();
   const p = prefs();
@@ -301,13 +339,13 @@ function onBeat(b, lapRem = Infinity) {
     }
   }
   const chordOnly = b.chordStart && !b.changes.some(c => Math.abs(c.t - b.t) < 1e-6);
-  const info = { evIdx: b.evIdx, bar: b.barNo, lap: b.lap, inSlot: b.inSlot, slotLen: b.slotLen, up: b.upcoming, chordOnly };
+  const info = { evIdx: b.evIdx, bar: b.barNo, lap: b.lap, lapRem, inSlot: b.inSlot, slotLen: b.slotLen, up: b.upcoming, chordOnly };
   P.vis.push({ t: b.t, f: () => onBeatVisual(info) });
   const st = style(), snd = sounds();
   // "Escolta l'arpegi": the arpeggio of this slot on vibraphone, in the chosen note value. It starts on the first beat of
   // the slot (never early: the anticipation on screen is only time to think), plays once and then rests until the next
   // one; notes that don't fit before the slot ends are left out
-  if (S.listen && b.ev.chord && b.slotLen) {
+  if (S.listen && S.mode !== 'substi' && b.ev.chord && b.slotLen) {
     const mids = arpMidis(b.ev.chord, arpAt(b.k), arpOpts()), d = S.arpDur;
     const sw = d === 0.5 && song.meter.den === 4 ? swingRatio(st, tempo()) : 0.5;   // plain eighths swing with the band
     for (let j = Math.ceil(b.inSlot / d - 1e-9); j < mids.length && j * d < b.inSlot + 1 - 1e-9 && j * d < b.slotLen - 1e-9; j++) {
@@ -382,12 +420,22 @@ function paintDigits() {
 }
 /** Keeps the line being played in view (chart in the panel and big chart): when the music reaches a line whose next
  *  line doesn't fit on screen, the chart scrolls so that line goes to the top. */
-const follow = { grid: null, big: null };
+const follow = { grid: null, big: null, sub: null };
 function followScore(i, n) {
   const botB = document.querySelector('.transport').getBoundingClientRect().top;
-  for (const key of ['big', 'grid']) {
-    const big = key === 'big', g = $(big ? 'bigGrid' : 'grid');
+  for (const key of ['big', 'grid', 'sub']) {
+    const big = key === 'big', g = $(big ? 'bigGrid' : key === 'sub' ? 'subGrid' : 'grid');
     if (!g.offsetParent || (!big && !$('bigScore').hidden)) { follow[key] = null; continue; }
+    const cell0 = g.querySelector(`.cell[data-i="${i}"][data-n="${n}"]`), line0 = cell0 && cell0.closest('.sline');
+    if (key === 'sub') {
+      // the substi chart is on the page: keep the line that plays in view, under the top bar and above the transport
+      if (!line0 || line0 === follow.sub) continue;
+      follow.sub = line0;
+      const topB = document.querySelector('.top').getBoundingClientRect().bottom, lr = line0.getBoundingClientRect();
+      const nr = (line0.nextElementSibling || line0).getBoundingClientRect();
+      if (lr.top - 12 < topB || nr.bottom > botB) window.scrollBy({ top: lr.top - 12 - topB - lr.height * 0.4, behavior: 'smooth' });
+      continue;
+    }
     const cell = g.querySelector(`.cell[data-i="${i}"][data-n="${n}"]`), line = cell && cell.closest('.sline');
     if (!line || line === follow[key]) continue;
     follow[key] = line;
@@ -438,6 +486,11 @@ function renderDots(inSlot, len, bpb) {
 let flashT = 0;
 function onBeatVisual(i) {
   $('countLbl').textContent = '';
+  if (S.mode === 'substi' && S.subVary === 'lap') {
+    const lap = i.lap + (S.subAhead && UI.loop !== 'off' && i.lapRem <= song.meter.num ? 1 : 0);
+    const seed = Math.floor((lap - 1) / (S.subEvery || 1)) + 1;
+    if (seed !== UI.subLap) { UI.subLap = seed; renderGrid(); }
+  }
   renderDots(i.inSlot, i.slotLen, song.meter.num);
   P.pos = i;
   if (i.up) { P.up = i.up; highlightCell(i.evIdx); }
@@ -489,6 +542,7 @@ function helpName(label) {
 }
 function setPlayIcon() {
   const on = P.playing && !P.paused;
+  document.documentElement.classList.toggle('jdplaying', !!P.playing);
   $('playIcon').innerHTML = on ? '<rect x="6.5" y="5.5" width="4" height="13" rx="1"/><rect x="13.5" y="5.5" width="4" height="13" rx="1"/>' : '<path d="M8 5.5v13l11-6.5z"/>';
   $('playBtn').setAttribute('aria-label', on ? 'Pausa' : 'Reprodueix');
 }
@@ -510,7 +564,7 @@ function sounds() {
   if (!isPop()) return { bass: 'bass', harmony: S.harmony };
   return { bass: 'ebass', harmony: { piano: 'piano', synth: 'synth', guitar: 'eguitar' }[S.harmonyPop] || 'piano' };
 }
-function ensureSamples() { const s = sounds(); audio.load('drums'); audio.load(s.bass); audio.load(s.harmony); if (S.listen) audio.load('vibes'); }
+function ensureSamples() { const s = sounds(); audio.load('drums'); audio.load(s.bass); audio.load(s.harmony); if (S.listen && S.mode !== 'substi') audio.load('vibes'); }
 function renderSoundStatus() {
   const s = sounds();
   const need = ['drums', s.bass, s.harmony];
@@ -526,7 +580,15 @@ function renderSoundStatus() {
 /* ---------------- render ---------------- */
 const setSeg2 = (id, on) => $(id).setAttribute('aria-pressed', String(!!on));
 function setSeg(id, val) { $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val))); }
+function renderReps() {
+  $('repsOut').textContent = (S.reps || 1) + '×';
+  document.documentElement.classList.toggle('loopoff', UI.loop === 'off');   // with a loop on, it goes round for ever
+}
+const repsBy = d => { S.reps = Math.max(1, Math.min(99, (S.reps || 1) + d)); saveS(); renderReps(); };
+$('repsMinus').onclick = () => repsBy(-1);
+$('repsPlus').onclick = () => repsBy(1);
 function renderLoop() {
+  renderReps();
   // icon only: grey = off, red outline = whole exercise, filled red = the selected bars
   const label = { off: 'Sense bucle', all: 'Bucle de tot l\'exercici', range: 'Bucle del tram triat' }[UI.loop];
   $('loopBtn').dataset.on = UI.loop === 'off' ? '0' : '1';
@@ -558,8 +620,10 @@ function chordHTML(label) {
   const { base, ten } = splitQuality(q); // the tensions smaller than the 7th
   return `<span class="ch"><b class="rt">${esc(c.root[0])}</b><span class="st"><span class="ac">${esc(acc)}</span><span class="ql">${esc(base)}${ten ? `<span class="tn">${esc(ten)}</span>` : ''}</span>${c.bass ? `<span class="bs"><i>/</i>${esc(c.bass)}</span>` : ''}</span></span>`;
 }
-function scoreHTML(perLine) {
+function scoreHTML(perLine, withSubs = false) {
   const bpb = song.meter.num, E = seq.E;
+  const subs = withSubs && !S.subHide ? currentSubs() : null;
+  const subHTML = i => (subs && subs[i] ? `<span class="subs">${chordHTML(subs[i])}</span>` : '');
   const total = E[E.length - 1].start + E[E.length - 1].beats;
   const nBars = Math.ceil(total / bpb);
   const bars = Array.from({ length: nBars }, () => []);
@@ -578,9 +642,11 @@ function scoreHTML(perLine) {
   const barHTML = (items, n) => {
     let inner;
     if (items.length === 1 && items[0].cont) inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" aria-label="Repeteix">${SIMILE_SVG}</div>`;
+    else if (items.length === 1 && items[0].i > 0 && E[items[0].i].beats === bpb && E[items[0].i].label && E[items[0].i].label === E[items[0].i - 1].label)
+      inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" role="button" tabindex="0" aria-label="Repeteix">${SIMILE_SVG}${go(items[0].i)}</div>`;
     else inner = items.map(it => {
       if (it.cont) return `<div class="cell slash ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}">/</div>`;
-      return `<div class="cell ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(E[it.i].label))}">${chordHTML(E[it.i].label)}${go(it.i)}</div>`;
+      return `<div class="cell ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(E[it.i].label))}">${chordHTML(E[it.i].label)}${subHTML(it.i)}${go(it.i)}</div>`;
     }).join('');
     const sec = secAt.get(n);
     return `<div class="sbar ${n === nBars - 1 ? 'final' : ''} ${items.length > 1 ? 'multi' : ''} ${sec ? 'secL' : ''}">${sec ? `<span class="sec">${esc(sec)}</span>` : ''}${n === 0 ? ts : ''}${inner}</div>`;
@@ -589,7 +655,8 @@ function scoreHTML(perLine) {
   for (let l = 0; l < nBars; l += perLine) {
     let line = '';
     for (let n = l; n < l + perLine; n++) line += n < nBars ? barHTML(bars[n], n) : '<div class="sbar empty"></div>';
-    html += `<div class="sline" style="--per:${perLine}">${line}</div>`;
+    const roomy = subs && bars.slice(l, l + perLine).some(items => items.some(it => !it.cont && subs[it.i]));
+    html += `<div class="sline ${roomy ? 'withsub' : ''}" style="--per:${perLine}">${line}</div>`;
   }
   return html;
 }
@@ -606,6 +673,7 @@ function renderGrid() {
   const g = $('grid');
   g.innerHTML = scoreHTML(4);
   fitScore(g);
+  if (S.mode === 'substi') { $('subGrid').innerHTML = scoreHTML(4, true); fitScore($('subGrid')); }
   if (!$('bigScore').hidden) {
     // the magnifier: everything smaller or bigger; from a certain point down, twice as many bars per line
     const z = S.bigZoom || 1;
@@ -650,15 +718,19 @@ function renderSoPane() {
   setSeg('countSeg', String(S.countBars));
   setSeg('cxSeg', String(S.complexity));
   const names = { bass: 'Baix', drums: 'Bateria', comp: 'Harmonia', arp: 'Arpegi', master: 'General' };
+  if (S.mode === 'substi') delete names.arp; // no arpeggios sound in substi mode
   $('mixer').innerHTML = Object.keys(names).map(k => `<div class="mix"><label for="v-${k}">${names[k]}</label><input type="range" id="v-${k}" data-k="${k}" min="0" max="100" value="${Math.round(S.vol[k] * 100)}"><output id="o-${k}">${Math.round(S.vol[k] * 100)}</output></div>`).join('');
   renderSoundStatus();
 }
+const effTheme = () => (S.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.theme);
 function applyTheme() {
   document.documentElement.setAttribute('data-jd-theme', S.theme);
+  document.documentElement.setAttribute('data-jd-eff', effTheme());   // the moon is filled in light mode
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = S.theme === 'light' ? '#EFEAE0' : '#17140F';
+  if (meta) meta.content = effTheme() === 'light' ? '#EFEAE0' : '#17140F';
 }
-function renderAll() { renderListen(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('help').hidden = !UI.help; renderHelp(); }
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
+function renderAll() { renderListen(); renderSubPane(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('help').hidden = !UI.help; renderHelp(); }
 
 /* ---------------- arpeggio settings changes ---------------- */
 function arpsChanged() {
@@ -679,7 +751,12 @@ function stopToStart() {
 }
 /** Shows the beginning of the chart again (the panel's chart and the big one), where the next ▶ starts. */
 function scoreToTop() {
-  follow.grid = follow.big = null;
+  follow.grid = follow.big = follow.sub = null;
+  if (S.mode === 'substi') {
+    const y = document.querySelector('.stage').getBoundingClientRect().top + window.scrollY - (document.querySelector('.top').offsetHeight || 0) - 8;
+    if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    return;
+  }
   if (!$('bigScore').hidden) $('bigScore').scrollTo({ top: 0, behavior: 'smooth' });
   if ($('pane-str').hidden) return;
   const panel = document.querySelector('.panel');
@@ -714,12 +791,213 @@ $('tempoRange').oninput = e => setTempo(+e.target.value);
 function toggleHelp() { UI.help = !UI.help; $('helpBtn').setAttribute('aria-pressed', String(UI.help)); $('help').hidden = !UI.help; renderHelp(); }
 $('helpBtn').onclick = toggleHelp;
 $('chickenChk').onchange = e => { S.chicken = e.target.checked; saveS(); renderHelp(); };
-$('themeBtn').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; saveS(); applyTheme(); };
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== b.dataset.pane; });
-  if (b.dataset.pane === 'pane-str') fitScore($('grid'));
+$('themeBtn').onclick = () => { S.theme = effTheme() === 'dark' ? 'light' : 'dark'; saveS(); applyTheme(); };
+function showPane(id) {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.pane === id)));
+  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== id; });
+  if (id === 'pane-str') fitScore($('grid'));
+}
+const mainPane = () => (S.mode === 'substi' ? 'pane-sub' : 'pane-arp');
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showPane(b.dataset.pane));
+
+/* ---------------- modes: digi (arpeggio digits) and substi (chord substitutions) ---------------- */
+function applyMode(animate) {
+  const sub = S.mode === 'substi';
+  document.documentElement.classList.toggle('substi', sub);
+  // the count-in dots: over the first line of the substi chart, or back in their place on the stage
+  if (sub) $('subWrap').prepend($('progress')); else $('rows').after($('progress'));
+  $('modeSw').setAttribute('aria-checked', String(sub));
+  $('modeLbl').textContent = sub ? 'substitucions' : 'digitacions';
+  if (animate) {
+    for (const [el, c] of [[$('brand'), 'spin'], [$('modeSw'), 'moving'], [$('modeLbl'), 'swap']]) { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+  }
+}
+$('modeSw').onclick = () => {
+  stop();
+  S.mode = S.mode === 'substi' ? 'digi' : 'substi'; saveS();
+  applyMode(true);
+  loadSong(S.mode === 'substi' ? S.subSongId : S.songId);
+  showPane(mainPane());
+};
+$('brand').addEventListener('animationend', () => $('brand').classList.remove('spin'));
+$('modeLbl').addEventListener('animationend', () => $('modeLbl').classList.remove('swap'));
+$('modeSw').addEventListener('animationend', e => { if (!e.target.closest('.mdigi') || e.target.classList.contains('n3')) setTimeout(() => $('modeSw').classList.remove('moving'), 350); });
+// the Substitucions pane: three menus (what substitution, on which chord, where it can appear), the list of the active
+// ones, and whether each key / each lap gets the same substitution or a different one
+const SUB_DEG_NAMES = { ii: 'ii', V: 'V', I: 'I' };
+const SUB_VARY = [['same', 'La mateixa'], ['key', 'Diferent a cada to'], ['lap', 'Diferent a cada volta']];
+/** The substitute shown under every chord (null where there is none). */
+function currentSubs() {
+  const c = subCandidates(seq.E.map(e => e.label), S.subRules);
+  const out = pickSubs(c, S.subVary, S.subVary === 'lap' ? UI.subLap || 1 : 0);
+  if (S.subVary === 'same' && song.subRoleEdits) {
+    // with "La mateixa", a substitute edited by hand is the same in every key: kept as an interval from its chord
+    const labels = seq.E.map(e => e.label), roles = findRoles(labels).roles;
+    roles.forEach((r, i) => {
+      const e = r && song.subRoleEdits[r]; if (!e) return;
+      out[i] = e.q == null ? null : substitute(labels[i].replace(/^([A-G][b#]?)[^/]*/, '$1') + e.q, e.shift);
+    });
+  }
+  for (const [i, l] of Object.entries(song.subEdits || {})) if (out[i] !== undefined) out[i] = l || null;   // edited by hand
+  return out;
+}
+function subExample(r) {
+  const labels = seq ? seq.E.map(e => e.label) : [];
+  if (r.t === 'do') {
+    const c = subCandidates(labels, [r]), i = c.findIndex(x => x.list.length);
+    return i < 0 ? '' : `${pretty(labels[i])} → ${pretty(c[i].list[0])}`;
+  }
+  const i = findRoles(labels).roles.indexOf(r.d);
+  if (i < 0) return '';
+  const out = ruleShifts(r).map(sh => substitute(labels[i], sh)).filter(Boolean).map(pretty);
+  return out.length ? `${pretty(labels[i])} → ${out.join(' / ')}` : '';
+}
+function renderSubPane() {
+  const fill = (id, opts, def) => { const v = $(id).value || def; $(id).innerHTML = opts.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = v; };
+  setSeg('subKind', S.subKind || 'rel');
+  const dm = S.subKind === 'do';
+  $('subRelBox').hidden = dm; $('subDoBox').hidden = !dm;
+  fill('subType', SUB_TYPES.map(x => [x[0], x[1]]), 'tri');
+  fill('subDir', SUB_DIRS, 'up');
+  $('subDirBox').hidden = !SUB_TYPES.find(x => x[0] === $('subType').value)[2];   // the tritone has no direction
+  fill('subDeg', SUB_DEGREES.map(d => [d, SUB_DEG_NAMES[d]]), 'V');
+  fill('subWhere', SUB_WHERE, $('subDeg').value);
+  fill('subDoWhere', SUB_WHERE, 'ii');
+  $('subList').innerHTML = S.subRules.length ? S.subRules.map((r, k) => {
+    const e = subExample(r);
+    let txt;
+    if (r.t === 'do') {
+      const rel = doAsInterval(r);
+      txt = rel ? `<b>${esc(rel)}</b> del <b>${r.w}</b> al <b>${r.w}</b>` : `<b>${esc(pretty(r.chord))}</b> en Do a <b>tots</b>`;
+    } else txt = `<b>${esc(ruleName(r))}</b> del <b>${SUB_DEG_NAMES[r.d]}</b>` + (r.w === 'all' ? ' a <b>tots</b>' : ` al <b>${SUB_DEG_NAMES[r.w]}</b>`);
+    return `<div class="subitem"><span class="t">${txt}</span>${e ? `<span class="ex">${esc(e)}</span>` : ''}<button class="iconbtn" data-subdel="${k}" aria-label="Treu" title="Treu"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+  }).join('') : '<div class="exempty">Encara no n\'hi ha cap. Tria-la a dalt i prem «Afegeix».</div>';
+  $('subClear').hidden = $('subSave').hidden = !S.subRules.length;
+  $('setsLbl').textContent = S.subSetName || 'Sense set';
+  $('setsBtn').classList.toggle('on', !!S.subSetName);
+  $('subVary').innerHTML = SUB_VARY.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join('');
+  setSeg('subVary', S.subVary);
+  $('subLapOpts').hidden = S.subVary !== 'lap';
+  $('subEveryOut').textContent = S.subEvery;
+  $('subEveryLbl').textContent = S.subEvery === 1 ? 'volta' : 'voltes';
+  $('subAheadChk').checked = !!S.subAhead;
+}
+$('subKind').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; S.subKind = v; saveS(); renderSubPane(); };
+const subsChanged = (keepName = false) => { if (!keepName) S.subSetName = ''; saveS(); renderSubPane(); renderGrid(); };
+$('subDoAdd').onclick = () => {
+  const v = $('subDoIn').value.trim().replace(/^[a-g]/, c => c.toUpperCase()).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/Δ/g, '^').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/−/g, '-').replace(/\s+/g, '');
+  if (!parseChord(v)) { toast('No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.', true); $('subDoIn').focus(); return; }
+  const r = { t: 'do', chord: v, w: $('subDoWhere').value };
+  if (!S.subRules.some(x => x.t === 'do' && x.chord === r.chord && x.w === r.w)) { snap(); S.subRules.push(r); }
+  $('subDoIn').value = ''; subsChanged();
+};
+$('subDoIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('subDoAdd').click(); } };
+$('subClear').onclick = () => {
+  if (!$('subClear').classList.contains('danger')) { $('subClear').classList.add('danger'); $('subClear').textContent = 'Segur? Toca un altre cop'; setTimeout(() => { $('subClear').classList.remove('danger'); $('subClear').textContent = 'Esborra-les totes'; }, 3000); return; }
+  snap(); S.subRules = []; $('subClear').classList.remove('danger'); $('subClear').textContent = 'Esborra-les totes'; subsChanged();
+};
+$('subSave').onclick = () => { $('subSaveRow').hidden = false; $('subSetName').focus(); };
+$('subSetOk').onclick = () => {
+  const name = $('subSetName').value.trim();
+  if (!name) { $('subSetName').focus(); return; }
+  saveSet(name);
+  $('subSetName').value = ''; $('subSaveRow').hidden = true;
+};
+$('subSetName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('subSetOk').click(); } if (e.key === 'Escape') $('subSaveRow').hidden = true; };
+function saveSet(name) {
+  S.subSets = (S.subSets || []).filter(x => x.name !== name).concat([{ name, rules: S.subRules.map(r => ({ ...r })) }]);
+  S.subSetName = name; subsChanged(true); renderSets(); toast(`Set «${name}» desat.`);
+}
+// the sets of substitutions: a list like the exercises one, for every exercise
+function renderSets() {
+  const sets = S.subSets || [];
+  const BIN = '<svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+  $('setList').innerHTML = sets.length ? sets.map((x, k) => {
+    const cur = x.name === S.subSetName;
+    const what = x.rules.map(r => (r.t === 'do' ? (doAsInterval(r) || pretty(r.chord)) : ruleName(r)) + ' ' + (r.t === 'do' ? '' : r.d + '→') + (r.w === 'all' ? 'tots' : r.w)).join(' · ');
+    return `<div class="excard ${cur ? 'cur' : ''}"><span class="stripe"></span><button class="open" data-setload="${k}">${cur ? '<span class="now">Ara fas servir</span>' : ''}<span class="ttl">${esc(x.name)}</span><span class="meta">${esc(what)}</span></button>`
+      + `<span class="acts"><button class="iconbtn" data-setdel="${k}" aria-label="Esborra «${esc(x.name)}»" title="Esborra">${BIN}</button></span></div>`;
+  }).join('') : '<div class="exempty">Encara no tens cap set. Posa les substitucions que vulguis, escriu un nom a dalt i prem «Desa».</div>';
+}
+$('setsBtn').onclick = () => { renderSets(); $('setSheet').hidden = false; };
+$('setClose').onclick = () => { $('setSheet').hidden = true; };
+$('setSheet').onclick = e => { if (e.target === $('setSheet')) $('setSheet').hidden = true; };
+$('setNameOk').onclick = () => {
+  const name = $('setNameNew').value.trim();
+  if (!name) { $('setNameNew').focus(); return; }
+  if (!S.subRules.length) { toast('Primer afegeix alguna substitució.', true); return; }
+  $('setNameNew').value = ''; saveSet(name);
+};
+$('setNameNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('setNameOk').click(); } };
+$('setList').onclick = e => {
+  const l = e.target.closest('[data-setload]'), d = e.target.closest('[data-setdel]');
+  if (l) {
+    snap(); const x = S.subSets[+l.dataset.setload]; S.subRules = x.rules.map(normRule).filter(Boolean); S.subSetName = x.name;
+    subsChanged(true); $('setSheet').hidden = true; toast(`Set «${x.name}» carregat.`);
+  }
+  if (d) {
+    if (!d.classList.contains('danger')) { d.classList.add('danger'); toast('Toca la paperera un altre cop per esborrar el set.'); return; }
+    const x = S.subSets.splice(+d.dataset.setdel, 1)[0];
+    if (x && x.name === S.subSetName) S.subSetName = '';
+    saveS(); renderSubPane(); renderSets();
+  }
+};
+$('subType').onchange = renderSubPane;
+$('subDir').onchange = renderSubPane;
+$('subDeg').onchange = () => { $('subWhere').value = $('subDeg').value; renderSubPane(); };
+$('subWhere').onchange = renderSubPane;
+/* Undo (⌘Z / Ctrl+Z): the chords, the substitutes edited by hand and the substitution rules, as they were before each change. */
+const undoStack = [], redoStack = [];
+const stateNow = () => JSON.stringify({ id: song.id, events: song.events, subEdits: song.subEdits || null, subRoleEdits: song.subRoleEdits || null, rules: S.subRules, setName: S.subSetName || '' });
+function snap() {
+  undoStack.push(stateNow()); redoStack.length = 0;
+  if (undoStack.length > 60) undoStack.shift();
+}
+function restoreState(raw) {
+  const x = JSON.parse(raw), sg = library.find(q => q.id === x.id);
+  if (sg) {
+    const sameShape = sg === song && sg.events.length === x.events.length;
+    sg.events = x.events;
+    if (x.subEdits) sg.subEdits = x.subEdits; else delete sg.subEdits;
+    if (x.subRoleEdits) sg.subRoleEdits = x.subRoleEdits; else delete sg.subRoleEdits;
+    if (sameShape) x.events.forEach((e, i) => { const E = seq.E[i]; if (E && E.label !== e.label) { E.label = e.label; E.chord = parseChord(e.label); } });
+    else if (sg === song) loadSong(song.id);
+  }
+  S.subRules = x.rules; S.subSetName = x.setName;
+  saveLib(); saveS(); closeChordEdit(); renderSubPane(); renderGrid();
+  if (!P.playing) restAll();
+}
+function undo() {
+  if (!undoStack.length) { toast('No hi ha res per desfer.'); return; }
+  redoStack.push(stateNow()); restoreState(undoStack.pop()); toast('Desfet.');
+}
+function redo() {
+  if (!redoStack.length) { toast('No hi ha res per refer.'); return; }
+  undoStack.push(stateNow()); restoreState(redoStack.pop()); toast('Refet.');
+}
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k !== 'z' && k !== 'y') return;
+  if (e.target.closest && e.target.closest('input,textarea')) return;   // the text boxes keep their own undo
+  e.preventDefault();
+  if (k === 'y' || e.shiftKey) redo(); else undo();
 });
+$('subAdd').onclick = () => {
+  const t = $('subType').value, ty = SUB_TYPES.find(x => x[0] === t);
+  const r = { t, dir: ty[2] ? $('subDir').value : null, d: $('subDeg').value, w: $('subWhere').value };
+  if (!S.subRules.some(x => x.t === r.t && x.dir === r.dir && x.d === r.d && x.w === r.w)) { snap(); S.subRules.push(r); S.subSetName = ''; saveS(); }
+  renderSubPane(); renderGrid();
+};
+$('subList').onclick = e => {
+  const b = e.target.closest('[data-subdel]'); if (!b) return;
+  snap(); S.subRules.splice(+b.dataset.subdel, 1); S.subSetName = ''; saveS(); renderSubPane(); renderGrid();
+};
+$('subVary').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; S.subVary = v; UI.subLap = 1; saveS(); renderSubPane(); renderGrid(); };
+const subEvery = d => { S.subEvery = Math.max(1, Math.min(16, (S.subEvery || 1) + d)); saveS(); renderSubPane(); };
+$('subEveryMinus').onclick = () => subEvery(-1);
+$('subEveryPlus').onclick = () => subEvery(1);
+$('subAheadChk').onchange = e => { S.subAhead = e.target.checked; saveS(); };
 const segVal = e => e.target.closest('button')?.dataset.v;
 $('srcSeg').onclick = e => { const v = segVal(e); if (!v) return; S.source = v; saveS(); arpsChanged(); renderArpPane(); };
 $('orderSeg').onclick = e => { const v = segVal(e); if (!v) return; S.order = v; saveS(); arpsChanged(); renderArpPane(); };
@@ -772,11 +1050,14 @@ $('bigBtn').onclick = () => { $('bigScore').hidden = false; renderGrid(); };
    change it (Enter or ✓ saves, Esc closes). The full editor (name, metre, bars…) stays one tap away in «Més opcions». */
 function setEditMode(on) {
   UI.edit = on; closeChordEdit();
-  $('editBtn').setAttribute('aria-pressed', String(on));
+  $('editBtn').setAttribute('aria-pressed', String(on)); $('subEditBtn').setAttribute('aria-pressed', String(on));
   document.querySelectorAll('.score').forEach(x => x.classList.toggle('editing', on));
   if (on) toast('Toca l\'acord que vols canviar.');
 }
 $('editBtn').onclick = () => setEditMode(!UI.edit);
+$('subEditBtn').onclick = () => setEditMode(!UI.edit);
+$('subHideBtn').onclick = () => { S.subHide = !S.subHide; saveS(); $('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide)); renderGrid(); };
+$('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide));
 function closeChordEdit() { const b = $('chordEd'); if (b) b.remove(); document.querySelectorAll('.score .cell.edcell').forEach(c => c.classList.remove('edcell')); }
 function openChordEdit(i, cell) {
   closeChordEdit();
@@ -784,7 +1065,9 @@ function openChordEdit(i, cell) {
   document.querySelectorAll(`.score .cell[data-i="${i}"]`).forEach(c => c.classList.add('edcell'));
   const box = document.createElement('div');
   box.id = 'chordEd'; box.className = 'chorded';
-  box.innerHTML = `<form><input id="chordIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Acord" value="${esc(ev.label ? pretty(ev.label) : '')}">`
+  const sub = S.mode === 'substi', curSub = sub ? currentSubs()[i] : null;
+  box.innerHTML = `<form>${sub ? '<span class="edlbl">Acord</span>' : ''}<input id="chordIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Acord" value="${esc(ev.label ? pretty(ev.label) : '')}">`
+    + (sub ? `<span class="edlbl">Substitució</span><input id="subIn" class="subin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Substitució" placeholder="cap" value="${esc(curSub ? pretty(curSub) : '')}">` : '')
     + `<button class="pill round" type="submit" aria-label="Desa" title="Desa"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></form>`
     + `<div class="chordmsg" hidden></div><button class="linkbtn" type="button" data-more>Més opcions</button>`;
   document.body.appendChild(box);
@@ -799,12 +1082,35 @@ function openChordEdit(i, cell) {
   box.querySelector('[data-more]').onclick = () => { closeChordEdit(); openEditor(song.id); };
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
+    snap();
     const v = inp.value.trim();
-    if (ev.label && v === pretty(ev.label)) { closeChordEdit(); return; }
     // the chart writes chords with symbols (B♭, Cø7, CΔ7); keep them in the plain form the rest of the app reads
-    const lab = v.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/Δ/g, '^').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/−/g, '-').replace(/\s+/g, '');
+    const plain = x => x.replace(/^[a-g]/, c => c.toUpperCase()).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/Δ/g, '^').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/−/g, '-').replace(/\s+/g, '');
+    const bad = el => { const m = box.querySelector('.chordmsg'); m.hidden = false; m.textContent = 'No reconec aquest acord. Semidisminuït: Ch o Cm7b5.'; el.focus(); };
+    const subIn = box.querySelector('#subIn');
+    if (subIn) {
+      // the substitute written by hand stays for this chord of this exercise (empty: none); back to the automatic one if it matches
+      const sv = plain(subIn.value.trim());
+      if (sv && !parseChord(sv)) { bad(subIn); return; }
+      const role = findRoles(seq.E.map(x => x.label)).roles[i];
+      if (sv !== (curSub || '') && S.subVary === 'same' && role) {
+        // every key: the same interval from the chord, the same kind of chord
+        const m = /^([A-G][b#]?)([^/]*)/.exec(sv), c0 = parseChord(ev.label);
+        song.subRoleEdits ||= {};
+        song.subRoleEdits[role] = sv ? { shift: (parseChord(sv).root - c0.root + 12) % 12, q: m[2] } : { q: null };
+        if (song.subEdits) for (const [k] of Object.entries(song.subEdits)) if (findRoles(seq.E.map(x => x.label)).roles[k] === role) delete song.subEdits[k];
+        saveLib();
+      } else if (sv !== (curSub || '')) {
+        song.subEdits ||= {};
+        const auto = (() => { const e = song.subEdits[i]; delete song.subEdits[i]; const a = currentSubs()[i]; if (e !== undefined) song.subEdits[i] = e; return a; })();
+        if ((auto || '') === sv) delete song.subEdits[i]; else song.subEdits[i] = sv;
+        saveLib();
+      }
+    }
+    if (ev.label && v === pretty(ev.label)) { closeChordEdit(); renderGrid(); return; }
+    const lab = plain(v);
     const ch = parseChord(lab);
-    if (!ch) { const m = box.querySelector('.chordmsg'); m.hidden = false; m.textContent = 'No reconec aquest acord. Semidisminuït: Ch o Cm7b5.'; inp.focus(); return; }
+    if (!ch) { bad(inp); return; }
     ev.label = lab;
     // the chord that is playing (or the next one) changes at once, without stopping
     const E = seq.E[i]; if (E) { E.label = lab; E.chord = ch; }
@@ -842,6 +1148,7 @@ window.addEventListener('resize', () => { if (!$('bigScore').hidden) renderGrid(
    double tap → leave the loop and stop if there is a range loop; otherwise play from that chord
    press-and-hold + drag (or mouse drag) → select a range, which loops straight away */
 function playFrom(i) {
+  if (UI.loop === 'range' && UI.range && (i < UI.range[0] || i > UI.range[1])) { UI.range = null; UI.loop = 'off'; renderLoop(); }
   UI.start = i; UI.sel = null; savePrefs();
   if (P.playing) stop();
   renderGrid();
@@ -921,7 +1228,7 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || !$('libSheet').hidden || !$('editSheet').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); play(); }
   else if (e.key === 'Escape') stopToStart();
-  else if (e.key === 'a' || e.key === 'A') toggleHelp();
+  else if ((e.key === 'a' || e.key === 'A') && S.mode !== 'substi') toggleHelp();
   else if (e.key === 'r' || e.key === 'R') restart();
   else if (e.key === 'ArrowUp') { e.preventDefault(); setTempo(tempo() + 1); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); setTempo(tempo() - 1); }
@@ -937,7 +1244,7 @@ function renderLib() {
   const active = (libF.fam ? 1 : 0) + (libF.level ? 1 : 0);
   $('filterCount').textContent = active ? String(active) : '';
   const q = libF.q.toLowerCase();
-  const items = library.filter(s => (!q || [s.title, s.key, ...(s.goals || [])].join(' ').toLowerCase().includes(q))
+  const items = modeLib().filter(s => (!q || [s.title, s.key, ...(s.goals || [])].join(' ').toLowerCase().includes(q))
     && (!libF.fam || songFamilies(s).includes(libF.fam)) && (!libF.level || s.level === libF.level));
   const STYLE_NAMES = { swing: 'Swing', bossa: 'Bossa', even: 'Pop', ballad: 'Balada' };
   const PEN = '<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
@@ -950,7 +1257,7 @@ function renderLib() {
     return `<div class="excard ${cur ? 'cur' : ''}"><span class="stripe" style="${belt ? `background:${belt[1]}` : ''}" title="${belt ? `Cinturó ${belt[2]}` : ''}"></span>`
       + `<button class="open" data-load="${s.id}">${cur ? '<span class="now">Ara practiques</span>' : ''}<span class="ttl">${esc(s.title)}</span><span class="meta">${esc(meta)}</span>${tags ? `<span class="tags">${tags}</span>` : ''}</button>`
       + `<span class="acts"><button class="iconbtn" data-edit="${s.id}" aria-label="Edita «${esc(s.title)}»" title="Edita">${PEN}</button><button class="iconbtn" data-del="${s.id}" aria-label="Esborra «${esc(s.title)}»" title="Esborra">${BIN}</button></span></div>`;
-  }).join('') : `<div class="exempty">${library.length ? 'Cap exercici coincideix amb la cerca.' : 'Encara no tens exercicis. Afegeix-ne un a «+ Afegeix».'}</div>`;
+  }).join('') : `<div class="exempty">${modeLib().length ? 'Cap exercici coincideix amb la cerca.' : 'Encara no tens exercicis. Afegeix-ne un a «+ Afegeix».'}</div>`;
 }
 function libTab(v) {
   setSeg('libTabs', v);
@@ -1008,8 +1315,7 @@ function openPractice(text, warn = false) {
   $('libMsg').classList.toggle('warn', warn); $('libMsg').hidden = false;
   setTimeout(() => {
     $('libSheet').hidden = true;
-    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.pane === 'pane-arp')));
-    document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-arp'; });
+    showPane(mainPane());
     window.scrollTo({ top: 0, behavior: 'smooth' });
     toast(text, warn, warn ? 6000 : 3200);
   }, 900);
@@ -1032,14 +1338,14 @@ $('libList').onclick = e => {
   if (ed) openEditor(ed.dataset.edit);
   if (d) {
     if (!d.classList.contains('danger')) { d.classList.add('danger'); d.title = 'Toca un altre cop per esborrar'; toast('Toca la paperera un altre cop per esborrar l\'exercici.'); return; }
-    if (library.length <= 1) { toast('No pots esborrar l\'únic exercici.', true); return; }
+    if (modeLib().length <= 1) { toast('No pots esborrar l\'únic exercici.', true); return; }
     library = library.filter(s => s.id !== d.dataset.del); saveLib();
-    if (song.id === d.dataset.del) loadSong(library[0].id);
+    if (song.id === d.dataset.del) loadSong(modeLib()[0].id);
     renderLib();
   }
 };
 function addSongs(list) {
-  list.forEach(s => { s.id = uid(); s.level ||= 'blanc'; s.goals ||= []; });
+  list.forEach(s => { s.id = uid(); s.level ||= 'blanc'; s.goals ||= []; if (S.mode === 'substi') { s.mode = 'substi'; s.events = barByBar(s.events); } });
   library = list.concat(library);
   saveLib(); loadSong(list[0].id); renderLib();
 }
@@ -1202,7 +1508,9 @@ $('editSheet').onclick = e => { if (e.target === $('editSheet')) $('editSheet').
 
 /* ---------------- boot ---------------- */
 applyTheme();
-loadSong(S.songId);
+applyMode(false);
+loadSong(S.mode === 'substi' ? S.subSongId : S.songId);
+showPane(mainPane());
 requestAnimationFrame(visLoop);
 const LANG = getLang();
 // language menu (names are written in their own language, so they are never translated)
