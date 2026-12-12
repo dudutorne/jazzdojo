@@ -993,7 +993,12 @@ $('subList').onclick = e => {
   const b = e.target.closest('[data-subdel]'); if (!b) return;
   snap(); S.subRules.splice(+b.dataset.subdel, 1); S.subSetName = ''; saveS(); renderSubPane(); renderGrid();
 };
-$('subVary').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; S.subVary = v; UI.subLap = 1; saveS(); renderSubPane(); renderGrid(); };
+$('subVary').onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  S.subVary = v; UI.subLap = 1;
+  if (v === 'lap' && (S.reps || 1) === 1) { S.reps = 3; renderReps(); }   // a new substitution each lap: three laps to start with
+  saveS(); renderSubPane(); renderGrid();
+};
 const subEvery = d => { S.subEvery = Math.max(1, Math.min(16, (S.subEvery || 1) + d)); saveS(); renderSubPane(); };
 $('subEveryMinus').onclick = () => subEvery(-1);
 $('subEveryPlus').onclick = () => subEvery(1);
