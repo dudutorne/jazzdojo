@@ -9,6 +9,9 @@ La interfície està en català, castellà i anglès (botó d'idioma a dalt a la
 català des de l'Estat espanyol i Andorra; des d'altres llocs, en l'idioma del navegador (català, castellà o, si no,
 anglès).
 
+Té dos modes, que es canvien amb l'interruptor de dalt (al costat d'«Exercicis»): **digitacions**, per practicar
+arpegis, i **substitucions**, per aprendre a substituir acords en els ii–V–I.
+
 Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 
 ## Com s'utilitza
@@ -115,12 +118,39 @@ l'acompanyament el genera JazzDojo.
 
 Després de la primera visita funciona sense connexió.
 
+## Mode substitucions
+
+Serveix per aprendre a fer substitucions d'acords sobre ii–V–I. Té els seus colors (daurat en lloc de vermell), els
+seus exercicis i els seus ajustos, i en canviar de mode el cercle del logo fa una volta.
+
+- **Exercicis:** II-V-I in 12 Major Keys (s'obre per defecte), II-V-I in 12 Minor Keys i II-V-I Per tons. També se
+  n'hi poden importar d'iReal Pro, que queden en aquest mode. Cada compàs és un acord: un compàs que repeteix acord es
+  dibuixa amb «%», però es pot triar sol (per fer un bucle de tres compassos, per exemple).
+- **Partitura:** a l'esquerra, amb la substitució escrita sota l'acord original, de la mateixa mida i en daurat.
+  L'app troba sola els ii–V–I (en major i en menor) i la pàgina segueix la música.
+- **Afegir substitucions** (pestanya Substitucions):
+  - **Relatiu:** tipus (3m, 3M, Tritò, Semitò), direcció (↑, ↓ o totes), de quin acord (ii, V o I) i on apareix
+    (ii, V, I o tots). Per exemple, *Tritò del V al I* escriu D♭7 sota el CΔ7 del ii–V–I de C; *3m totes del ii
+    al ii* pot escriure Fm7, A♭m7 o Bm7 sota el Dm7.
+  - **Do mòbil:** escrius l'acord com si fos en Do (per exemple `Fm7`) i on apareix; l'app el porta a cada to.
+  - Per defecte hi ha *Tritò del V al V*. Si hi ha més d'una opció per a un acord, l'app tria la que no repeteix
+    nota dins del mateix ii–V–I.
+- **A cada to i a cada volta:** la mateixa substitució a tot arreu, una de diferent a cada to, o de noves a cada volta
+  (cada N voltes, i amb l'opció de veure la següent un compàs abans).
+- **Sets:** les substitucions actives es poden desar amb un nom i tornar a carregar en qualsevol exercici. El nom del
+  set que fas servir surt a la dreta del títol; tocant-lo s'obre la llista de sets.
+- **Editar:** amb el llapis es poden canviar els acords i també la substitució de cada acord (amb «La mateixa»,
+  el canvi es fa a tots els tons). L'ull amaga les substitucions. ⌘Z / Ctrl+Z desfà i ⌘⇧Z / Ctrl+Shift+Z refà.
+- **Voltes:** a la barra de baix es tria quantes vegades sona tota la progressió (sense bucle).
+- La banda toca els acords originals; en aquest mode no sona l'arpegi.
+
 ## Arquitectura
 
 | Mòdul | Què fa |
 |---|---|
 | `src/theory.js` | Llegeix els símbols d'acord (text i notació iReal), calcula els intervals de cada grau, els graus escrits a l'acord i la família de l'acord. |
 | `src/ireal.js` | Importa d'iReal Pro (desofuscació, repeticions, caselles i compàs) i d'acords escrits a mà. També genera cicles. Format intermedi propi: `{label, bars}`. |
+| `src/subs.js` | Substitucions: troba els ii–V–I, aplica les regles (relatives o en Do mòbil) i tria una substitució per acord. |
 | `src/arps.js` | Motor de patrons: aleatoris sense repeticions seguides, llistes pròpies, filtre de graus escrits. Desa els arpegis per posició (*slot*). |
 | `src/sequencer.js` | Rellotge musical: decideix l'acord, el temps i el compàs de cada moment, quan comença un arpegi nou (per acord, temps, compassos o segons), els bucles i els salts. |
 | `src/groove.js` | Acompanyament: baix walking amb notes d'aproximació, voicings sense fonamental enllaçats, patrons de comping i bateria humanitzada, per a cada estil i compàs. |
