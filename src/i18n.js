@@ -34,7 +34,7 @@ export function setLang(v) {
 }
 
 const EN = {
-  'Com funciona?': 'How it works',
+  'Com funciona?': 'How it works', 'Com funciona': 'How it works',
   'JazzDojo et proposa arpegis sobre una progressió d\'acords. Està pensada per a progressions que et sàpigues de memòria, tot i que també hi ha l\'opció de visualitzar els acords.':
     'JazzDojo gives you arpeggios over a chord progression. It is meant for progressions you know by heart, although you can also choose to see the chords.',
   'Tria un exercici a «Exercicis». També en pots importar d\'iReal Pro, escriure els acords o crear-ne per cicles.':
@@ -152,7 +152,7 @@ const EN = {
 };
 
 const ES = {
-  'Com funciona?': '¿Cómo funciona?',
+  'Com funciona?': '¿Cómo funciona?', 'Com funciona': 'Cómo funciona',
   'JazzDojo et proposa arpegis sobre una progressió d\'acords. Està pensada per a progressions que et sàpigues de memòria, tot i que també hi ha l\'opció de visualitzar els acords.':
     'JazzDojo te propone arpegios sobre una progresión de acordes. Está pensada para progresiones que te sepas de memoria, aunque también tienes la opción de ver los acordes.',
   'Tria un exercici a «Exercicis». També en pots importar d\'iReal Pro, escriure els acords o crear-ne per cicles.':

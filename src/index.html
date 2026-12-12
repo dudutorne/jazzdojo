@@ -58,7 +58,7 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 .top .pill.round{flex:none}
 .howbtn{flex:none;width:42px;height:42px;padding:0;justify-content:center}
 .howbtn .howtxt{display:none}
-@media (min-width:760px){ .howbtn{width:auto;padding:0 14px 0 11px} .howbtn .howtxt{display:inline} }
+@media (min-width:760px){ .howbtn{width:auto;padding:0 14px 0 11px} .howbtn .howtxt{display:inline} #howBtn{padding:0 16px} #howBtn .ico{display:none} }
 .sheet.how{max-width:560px}
 .sheet.how .hint a{color:inherit}
 .howlead{margin:0 0 6px;font-size:17px;line-height:1.45}
@@ -359,8 +359,8 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   <div class="brand" id="brand" aria-label="JazzDojo">{{svg:enso}}{{svg:wordmark}}</div>
   <span class="grow"></span>
   <button class="pill" id="libBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Exercicis</button>
-  <button class="pill howbtn" id="bugBtn" aria-label="Has trobat un bug?" title="Has trobat un bug?"><svg class="ico" viewBox="0 0 24 24"><path d="M8 9.5a4 4 0 0 1 8 0V15a4 4 0 0 1-8 0z"/><path d="M12 11v8M9 6.5 7.5 5M15 6.5 16.5 5M8 12H4.5M19.5 12H16M8 16.5l-3 1.5M16 16.5l3 1.5M8 9l-3-1.5M16 9l3-1.5"/></svg><span class="howtxt">Has trobat un bug?</span></button>
-  <button class="pill howbtn" id="howBtn" aria-label="Com funciona?" title="Com funciona?"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 16.9v.2"/></svg><span class="howtxt">Com funciona?</span></button>
+  <button class="pill howbtn" id="bugBtn" aria-label="Has trobat un bug?" title="Has trobat un bug?"><svg class="ico" viewBox="0 0 24 24"><path d="M8 9.5a4 4 0 0 1 8 0V15a4 4 0 0 1-8 0z"/><path d="M12 11v8M9 6.5 7.5 5M15 6.5 16.5 5M8 12H4.5M19.5 12H16M8 16.5l-3 1.5M16 16.5l3 1.5M8 9l-3-1.5M16 9l3-1.5"/></svg><span class="howtxt">Bug?</span></button>
+  <button class="pill howbtn" id="howBtn" aria-label="Com funciona?" title="Com funciona?"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 16.9v.2"/></svg><span class="howtxt">Com funciona</span></button>
   <div class="langwrap"><button class="pill round" id="langBtn" aria-label="Canvia l'idioma" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M5.5 5c.8 3.3 3 6 6.5 7.5M10.5 5c-.8 3.6-3.4 6.8-7.5 8.5M12.5 21l4.5-10 4.5 10M14 17.5h6"/></svg></button>
     <div class="langmenu" id="langMenu" role="menu" hidden></div></div>
   <button class="pill round" id="themeBtn" aria-label="Canvia el tema"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
