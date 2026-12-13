@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findRoles, substitute, subCandidates, pickSubs, ruleShifts, normRule, ruleName } from '../src/subs.js';
+import { findRoles, substitute, subCandidates, pickSubs, ruleShifts, normRule, ruleName, randomRules } from '../src/subs.js';
 
 test('finds ii–V–I in major and minor', () => {
   assert.deepEqual(findRoles(['D-7', 'G7', 'C^7', 'G-7', 'C7', 'F^7']).roles, ['ii', 'V', 'I', 'ii', 'V', 'I']);
@@ -67,4 +67,21 @@ test('varied picks: no same root three times when there is a choice', () => {
     const roots = p.map(x => x.replace(/[-^7]+$/, ''));
     assert.ok(new Set(roots).size === 3, p.join(' '));
   }
+});
+
+test('random rules: one to three valid ones, each under a different chord', () => {
+  let seed = 7; const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const sizes = new Set();
+  for (let k = 0; k < 200; k++) {
+    const rules = randomRules(rand);
+    sizes.add(rules.length);
+    assert.ok(rules.length >= 1 && rules.length <= 3);
+    assert.equal(new Set(rules.map(r => r.w)).size, rules.length);
+    for (const r of rules) {
+      assert.deepEqual(normRule(r), r);
+      assert.ok(ruleShifts(r).length > 0);
+      assert.ok(subCandidates(['D-7', 'G7', 'C^7'], [r]).some(c => c.list.length), 'writes something');
+    }
+  }
+  assert.deepEqual([...sizes].sort(), [1, 2, 3]);
 });
