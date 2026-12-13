@@ -1356,6 +1356,31 @@ let toastT = 0;
   setH(); setT(); window.addEventListener('resize', () => { setH(); setT(); });
   if (window.ResizeObserver) { new ResizeObserver(setH).observe(top); new ResizeObserver(setT).observe(tabs); }
 }
+/* The transport bar's height, for the options drawer that ends above it (phones, substi mode). */
+{
+  const tr = document.querySelector('.transport');
+  const setB = () => document.documentElement.style.setProperty('--transh', tr.offsetHeight + 'px');
+  setB(); window.addEventListener('resize', setB);
+  if (window.ResizeObserver) new ResizeObserver(setB).observe(tr);
+}
+/* Phones, substi mode: the options are a drawer on the right. The tab on the edge opens and closes it, and a swipe to
+   the right on it closes it too. */
+{
+  const setOpts = open => {
+    document.documentElement.classList.toggle('optsopen', open);
+    $('optsTab').setAttribute('aria-expanded', String(open));
+    $('optsTab').setAttribute('aria-label', open ? 'Amaga les opcions' : 'Mostra les opcions');
+  };
+  $('optsTab').onclick = () => setOpts(!document.documentElement.classList.contains('optsopen'));
+  const panel = document.querySelector('.panel');
+  let x0 = null, y0 = 0;
+  panel.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  panel.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (dx > 70 && Math.abs(dy) < dx * 0.6 && document.documentElement.classList.contains('substi')) setOpts(false);
+  }, { passive: true });
+}
 /* Side by side (wide screens), the stage card and the Arpegis panel share one height: the shorter one grows
    to match. Mix and Acords are much longer, so they are left alone. */
 {

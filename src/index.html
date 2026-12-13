@@ -100,7 +100,7 @@ html.substi #progress i.ci{width:26px;height:26px;border-width:3px;background:va
 html.substi #progress i.ci.on{background:var(--accent)}
 html.substi #progress:has(.ci){gap:14px}
 html.substi .stagehead:not(:has(.countin:not(:empty))){display:none}
-@media (max-width:420px){ .brandtxt{display:none} .score.subs .cell .subs{font-size:.7em} }
+@media (max-width:420px){ .brandtxt{display:none} }
 html:not(.substi) #tab-sub,html:not(.substi) #subGrid{display:none!important}
 html.substi #boxText,html.substi #boxGen{display:none}
 /* the chart on the left in substi mode: each chord with its substitutes underneath, in the accent colour */
@@ -451,6 +451,24 @@ html:not(.loopoff) .reps{opacity:.45}
 .small-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);font-size:13px;font-weight:600}
 .small-btn.danger{border-color:var(--accent);color:var(--accent)}
 @media(max-width:520px){.row.subhead{flex-wrap:wrap}.row.subhead .lbl{flex:1 0 100%}}
+/* phones and tablets, substi mode: the options slide in from the right over the chart, and a tab on the edge shows or hides them */
+.optstab{display:none}
+@media (max-width:919px){
+  html.substi .panel{position:fixed;z-index:30;top:calc(var(--toph, 0px) + 8px);bottom:calc(var(--transh, 150px) + 8px);right:0;width:min(86vw,380px);
+    overflow:auto;overscroll-behavior:contain;border-right:0;border-radius:18px 0 0 18px;box-shadow:-10px 0 30px rgba(0,0,0,.18);
+    transform:translateX(105%);visibility:hidden;transition:transform .28s ease,visibility 0s linear .28s}
+  html.substi.optsopen .panel{transform:none;visibility:visible;transition:transform .28s ease}
+  html.substi .panel .tabs{--tabtop:0px}
+  html.substi .panel .subform{flex-wrap:wrap}
+  html.substi .panel .subform > button{flex:1 0 100%;height:40px}
+  html.substi .optstab{display:flex;align-items:center;justify-content:center;position:fixed;z-index:31;right:0;top:calc(var(--toph, 0px) + (100vh - var(--toph, 0px) - var(--transh, 150px)) / 2);
+    transform:translateY(-50%);width:34px;height:64px;padding:0;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;
+    background:var(--surface);color:var(--accent);box-shadow:-4px 0 14px rgba(0,0,0,.12);cursor:pointer;transition:right .28s ease}
+  html.substi.optsopen .optstab{right:min(86vw,380px)}
+  .optstab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .28s ease}
+  html.substi.optsopen .optstab svg{transform:rotate(180deg)}
+}
+@media (max-width:919px) and (prefers-reduced-motion: reduce){ html.substi .panel,html.substi .optstab,.optstab svg{transition:none} }
 .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 18px;font-weight:700}
 .secondary{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-weight:600}
 .msg{font-size:14px;padding:9px 12px;border-radius:8px;background:var(--surface-2)}
@@ -575,6 +593,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   </aside>
 </main>
 
+<button class="optstab" id="optsTab" aria-label="Mostra les opcions" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <footer class="transport">
   <div class="tin">
     <button class="tbtn" id="restartBtn" aria-label="Torna a començar"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
