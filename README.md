@@ -5,9 +5,8 @@ amb iReal Pro: la secció rítmica sona, però a la pantalla no surten els acord
 (per exemple `5 3 9 7 1`) que has de tocar sobre l'acord que sona.
 
 Funciona a l'iPhone, a l'iPad i al Mac des del navegador, i es pot instal·lar com una app que funciona sense connexió.
-La interfície està en català, castellà i anglès (botó d'idioma a dalt a la dreta). La primera vegada s'obre en
-català des de l'Estat espanyol i Andorra; des d'altres llocs, en l'idioma del navegador (català, castellà o, si no,
-anglès).
+La interfície està en català i anglès (botó d'idioma a dalt a la dreta). La primera vegada s'obre en català des de
+l'Estat espanyol i Andorra, o si el navegador demana català o castellà; si no, en anglès.
 
 Té dos modes, que es canvien amb l'interruptor de dalt (al costat d'«Exercicis»): **digitacions**, per practicar
 arpegis, i **substitucions**, per aprendre a substituir acords en els ii–V–I.
@@ -138,6 +137,7 @@ seus exercicis i els seus ajustos, i en canviar de mode el cercle del logo fa un
   - **Random:** posa d'una a tres substitucions a l'atzar, cadascuna sota un acord diferent del ii–V–I, com si les
     haguessis triat a mà.
   - També es pot escriure la substitució a mà: amb el llapis, tocant l'acord.
+  - El botó «Com funciona» explica aquest mode quan hi ets, i les dreceres per desfer i refer a l'ordinador.
 - **A cada to i a cada volta:** la mateixa substitució a tot arreu, una de diferent a cada to, o de noves a cada volta
   (cada N voltes, i amb l'opció de veure la següent un compàs abans).
 - **Sets:** les substitucions actives es poden desar amb un nom i tornar a carregar en qualsevol exercici. El nom del
