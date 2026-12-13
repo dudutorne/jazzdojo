@@ -3,7 +3,7 @@
 const PAN = { ride: 0.25, bell: 0.25, hhpedal: -0.2, hhclosed: -0.2, hhhalf: -0.2, kick: 0, snare: -0.05, xstick: -0.05, crash: -0.3 };
 const REVERB = 0.05; // wet level relative to the dry sound (5%)
 const REL = { bass: 0.05, ebass: 0.06, piano: 0.14, rhodes: 0.12, guitar: 0.1, eguitar: 0.08, synth: 0.18, vibes: 0.22 };
-const GAIN = { bass: 0.7, ebass: 0.65, piano: 0.42, rhodes: 0.5, guitar: 0.45, eguitar: 0.4, synth: 2.6, vibes: 0.5 };
+const GAIN = { bass: 0.7, ebass: 0.65, piano: 0.42, rhodes: 0.5, guitar: 0.45, eguitar: 0.4, synth: 2.6, vibes: 0.5, jguitar: 0.22 };
 const BASSES = ['bass', 'ebass'];
 
 export class AudioEngine {
@@ -101,6 +101,10 @@ export class AudioEngine {
         list.layers = Array.isArray(spec) ? null : spec.layers;
         list.gain = Array.isArray(spec) ? 1 : (spec.gain || 1);
         list.turn = 0;
+        if (spec.release) {   // the noise of the string being damped, one for each sampled note
+          const rr = await Promise.allSettled(spec.notes.map(async m => ({ midi: m, ...(await this.decode(`${this.base}${spec.dir}/${m}r1.mp3`)) })));
+          list.rel = rr.filter(g => g.status === 'fulfilled').map(g => g.value);
+        }
         this.sets[inst] = list;
         if (inst === 'bass' && man.bassghost) { // muted-string noises for ghost notes
           const gg = await Promise.allSettled(man.bassghost.files.map(f => this.decode(`${this.base}${man.bassghost.dir}/${f}.mp3`)));
@@ -165,7 +169,7 @@ export class AudioEngine {
     if (!this.bus || n.t < this.ctx.currentTime - 0.05) return;
     if (n.kind === 'drum') return this.drum(n.name, n.t, n.v);
     if (n.kind === 'bass') { const b = n.inst || 'bass'; return n.ghost ? this.ghost(b, n.midi, n.t, n.v) : this.melodic(b, n.midi, n.t, n.dur, n.v, this.bus.bass); }
-    if (n.kind === 'arp') return this.melodic('vibes', n.midi, n.t, n.dur, n.v, this.bus.arp);   // the arpeggio, on vibraphone
+    if (n.kind === 'arp') return n.inst === 'jguitar' ? this.guitar(n) : this.melodic('vibes', n.midi, n.t, n.dur, n.v, this.bus.arp);   // the arpeggio on vibraphone, the solo on jazz guitar
     if (n.kind === 'chord') {
       const k = 1 / Math.sqrt(n.midis.length);
       // a stab ("acord sec") is cut short: a much faster release than a normal chord
@@ -196,6 +200,68 @@ export class AudioEngine {
     // guitar: a soft low-pass keeps it round and warm, like a hollow-body with the tone knob rolled back
     const cutoff = { piano: 1600 + v * 7000, rhodes: 1600 + v * 7000, bass: 900 + v * 1800, ebass: 2400 + v * 3000, guitar: 1500 + v * 1700, eguitar: 2600 + v * 4000 }[inst] || 0;
     this.sample(s, t, rate, gain, dest, { dur, rel: rel || REL[inst], pan: BASSES.includes(inst) ? 0 : inst === 'eguitar' ? -0.18 : inst === 'vibes' ? -0.1 : 0.12, cutoff });
+  }
+  /* ---------- jazz guitar (the solo) ---------- */
+  /** The amplifier the guitar goes through, set for a warm jazz sound: some body, the nasal middle taken down, the tone
+   *  knob rolled back, a soft valve stage, the speaker, and a little more room than the band gets. */
+  guitarBus() {
+    if (this._gtr && this._gtr.bus === this.bus) return this._gtr.in;
+    const ctx = this.ctx, f = (type, freq, q, gain) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; b.Q.value = q; if (gain) b.gain.value = gain; return b; };
+    const inp = ctx.createGain(), body = f('peaking', 240, 0.8, 4), mid = f('peaking', 1500, 0.9, -5), tone = f('lowpass', 1300, 0.6), drive = ctx.createWaveShaper(),
+      cab = f('lowpass', 2700, 0.5), hp = f('highpass', 85, 0.7), room = ctx.createGain();
+    const curve = new Float32Array(1025);
+    for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(1.4 * x) / Math.tanh(1.4); }
+    drive.curve = curve;
+    inp.connect(body); body.connect(mid); mid.connect(tone); tone.connect(drive); drive.connect(cab); cab.connect(hp);
+    this.out(hp, this.bus.arp, -0.1);
+    room.gain.value = 1.2; hp.connect(room); room.connect(this.verbIn);
+    this._gtr = { in: inp, bus: this.bus };
+    return inp;
+  }
+  /**
+   * One note of the guitar. `art` is how it is played: 'pick' (the default), 'slur' (hammered on or pulled off: no pick
+   * attack), 'slide' (slurred, reached by sliding up from the fret below), 'grace' (picked a fret below and slid up at
+   * once), 'ghost' (muted, swallowed), 'stac' (cut short). `damp` adds the small noise of the finger stopping the
+   * string. Long notes get a slow vibrato once they have settled.
+   */
+  guitar({ midi, t, dur, v, art = 'pick', damp = false }) {
+    const set = this.sets.jguitar;
+    if (!set) return this.synth('guitar', midi, t, dur, v, this.bus.arp);
+    const ctx = this.ctx, bus = this.guitarBus(), slurred = art === 'slur' || art === 'slide', ghost = art === 'ghost';
+    const s = this.pickSample(set, midi, slurred || ghost ? Math.min(v, 0.5) : v);
+    const rate = Math.pow(2, (midi - s.midi) / 12), base = GAIN.jguitar * (set.gain || 1);
+    const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = s.buf;
+    if (art === 'slide' || art === 'grace') {
+      const glide = art === 'grace' ? 0.075 : 0.05;
+      src.playbackRate.setValueAtTime(rate / 1.05946, t); src.playbackRate.exponentialRampToValueAtTime(rate, t + glide);
+    } else src.playbackRate.value = rate;
+    lp.type = 'lowpass'; lp.Q.value = 0.5; lp.frequency.value = ghost ? 600 : 950 + v * 1400;   // softer notes are darker
+    // a slurred note has no pick: it starts just past the attack of the recording, a little softer
+    const skip = slurred ? 0.03 : 0, gain = Math.pow(Math.max(0.05, v), 1.4) * base * (slurred ? 0.82 : 1);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + (slurred ? 0.016 : 0.003));
+    const natural = (s.buf.duration - s.off) / rate - skip;
+    let end = t + natural;
+    if (ghost) { g.gain.setTargetAtTime(0, t + 0.018, 0.03); end = t + 0.25; }
+    else if (dur < natural) {
+      const rel = art === 'stac' ? 0.018 : 0.04;
+      g.gain.setTargetAtTime(0, t + dur, rel); end = t + dur + rel * 6;
+      if ((damp || art === 'stac') && set.rel && set.rel.length) {
+        let r = set.rel[0];
+        for (const x of set.rel) if (Math.abs(x.midi - midi) < Math.abs(r.midi - midi)) r = x;
+        const rs = ctx.createBufferSource(), rg = ctx.createGain();
+        rs.buffer = r.buf; rg.gain.value = base * 0.5 * Math.max(0.25, 1 - dur / 1.6) * (0.5 + v * 0.5);
+        rs.connect(rg); rg.connect(bus); rs.start(t + dur, r.off);
+      }
+    }
+    if (dur > 0.55 && !ghost) {
+      const lfo = ctx.createOscillator(), d = ctx.createGain();
+      lfo.frequency.value = 5.2 + Math.random() * 0.5;
+      d.gain.setValueAtTime(0, t); d.gain.setValueAtTime(0, t + 0.25); d.gain.linearRampToValueAtTime(rate * 0.006, t + 0.7);
+      lfo.connect(d); d.connect(src.playbackRate); lfo.start(t + 0.2); lfo.stop(end + 0.05);
+    }
+    src.connect(lp); lp.connect(g); g.connect(bus);
+    src.start(t, s.off + skip * rate); src.stop(end + 0.02);
   }
   /** Vibraphone without samples: a sine bar with its tuned overtone (two octaves up) that dies quickly, and a soft mallet tick. */
   synthVibes(midi, t, dur, v, dest) {

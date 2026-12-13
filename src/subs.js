@@ -42,6 +42,16 @@ export function ruleName(r) {
   return ty[1] + (r.dir === 'all' ? ' totes' : r.dir === 'dn' ? ' ↓' : ' ↑');
 }
 export const SUB_DEGREES = ['ii', 'V', 'I'];
+/** One to three rules as if someone had picked them by hand: each written under a different chord of the ii–V–I. */
+export function randomRules(rand = Math.random) {
+  const pick = l => l[Math.floor(rand() * l.length)];
+  const n = 1 + Math.floor(rand() * 3), pool = [...SUB_DEGREES], where = [];
+  while (where.length < n) where.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  return SUB_DEGREES.filter(w => where.includes(w)).map(w => {
+    const ty = pick(SUB_TYPES);
+    return { t: ty[0], dir: ty[2] ? pick(['up', 'dn', 'all']) : null, d: rand() < 0.65 ? w : pick(SUB_DEGREES), w };
+  });
+}
 /** Where a substitution is written: under the ii, the V or the I of the same ii–V–I, or under all three. */
 export const SUB_WHERE = [['ii', 'ii'], ['V', 'V'], ['I', 'I'], ['all', 'Tots']];
 

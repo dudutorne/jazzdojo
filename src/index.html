@@ -117,6 +117,9 @@ html.substi #boxText,html.substi #boxGen{display:none}
 .stage .subtools .pill{width:34px;height:34px;padding:0;justify-content:center}
 .stage .subtools .pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stage .subtools .ico{width:16px;height:16px}
+#pane-sub .seg.solo-seg{display:flex;width:fit-content;max-width:fit-content;margin-top:8px}
+#pane-sub .seg.solo-seg button{flex:0 0 auto;padding:8px 14px}
+.seg #soloBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 html:not(.substi) .stage .subtools{display:none}
 .subform{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-end}
 .subform label{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);font-weight:600;padding-left:1px}
@@ -272,6 +275,8 @@ html:not(.substi) .stage .subtools{display:none}
 .field{display:flex;flex-direction:column;gap:8px}
 .lbl{font-weight:600;font-size:14px}
 .hint{font-size:13.5px;color:var(--muted)}
+.subhint{font-size:12.5px;margin:-2px 0 8px;line-height:1.4}
+.subhint .ico{width:13px;height:13px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 11px;font-weight:600;min-width:44px;font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -445,6 +450,7 @@ html:not(.loopoff) .reps{opacity:.45}
 .belt{width:22px;height:8px;border-radius:2px;flex:none;border:1px solid var(--line)}
 .small-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);font-size:13px;font-weight:600}
 .small-btn.danger{border-color:var(--accent);color:var(--accent)}
+@media(max-width:520px){.row.subhead{flex-wrap:wrap}.row.subhead .lbl{flex:1 0 100%}}
 .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 18px;font-weight:700}
 .secondary{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-weight:600}
 .msg{font-size:14px;padding:9px 12px;border-radius:8px;background:var(--surface-2)}
@@ -533,20 +539,21 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     </div>
 
     <div class="pane" id="pane-sub" hidden>
-      <div class="field"><div class="lbl">Afegeix una substitució</div>
+      <div class="field"><div class="lbl">Afegeix una substitució</div><p class="hint subhint">També pots escriure manualment la substitució si cliques el botó d'editar <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> i selecciones l'acord.</p>
         <div class="seg" id="subKind"><button data-v="rel">Relatiu</button><button data-v="do">Do mòbil</button></div>
         <div class="subform" id="subRelBox"><label><span>Substitució</span><select id="subType"></select></label><label id="subDirBox"><span>Direcció</span><select id="subDir"></select></label>
           <label class="narrow deg"><span>De quin acord</span><select id="subDeg"></select></label><label class="narrow"><span>On apareix</span><select id="subWhere"></select></label><button class="primary addbtn" id="subAdd">Afegeix</button></div>
         <div class="subform" id="subDoBox" hidden><label class="wide"><span>Acord en Do</span><input type="text" id="subDoIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="p. ex. Fm7"></label>
           <label class="narrow"><span>On apareix</span><select id="subDoWhere"></select></label><button class="primary addbtn" id="subDoAdd">Afegeix</button></div></div>
-      <div class="field"><div class="row"><div class="lbl grow">Substitucions actives</div><button class="small-btn" id="subSave">Desa el set</button><button class="small-btn" id="subClear">Esborra-les totes</button></div>
+      <div class="field"><div class="row subhead"><div class="lbl grow">Substitucions actives</div><button class="small-btn" id="subRandom" translate="no">Random</button><button class="small-btn" id="subSave">Desa el set</button><button class="small-btn" id="subClear">Esborra-les totes</button></div>
         <div class="row" id="subSaveRow" hidden><input type="text" id="subSetName" class="grow" placeholder="Nom del set" maxlength="40" aria-label="Nom del set"><button class="primary addbtn" id="subSetOk">Desa</button></div>
         <div class="sublist" id="subList"></div></div>
 
       <div class="field"><div class="lbl">A cada to i a cada volta del bucle</div><div class="seg" id="subVary"></div>
         <div class="field" id="subLapOpts" hidden>
           <div class="row"><span class="hint grow">Canvia cada</span><div class="stepper"><button id="subEveryMinus" aria-label="Menys">−</button><output id="subEveryOut">1</output><button id="subEveryPlus" aria-label="Més">+</button></div><span class="hint" id="subEveryLbl">volta</span></div>
-          <label class="chicken"><input type="checkbox" id="subAheadChk"> Mostra la següent un compàs abans</label></div></div>
+          <label class="chicken"><input type="checkbox" id="subAheadChk"> Mostra la següent un compàs abans</label></div>
+        <div class="seg solo-seg"><button id="soloBtn" aria-pressed="false" translate="no">Let me solo</button></div></div>
     </div>
 
     <div class="pane" id="pane-so" hidden>

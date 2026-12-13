@@ -7,7 +7,8 @@ import { Groove, swingRatio } from './groove.js';
 import { METERS, GROUPINGS, groupsOf, meterGrid, groupLabel } from './meter.js';
 import { AudioEngine } from './audio.js';
 import { getLang, setLang, startI18n, LANGS, LANG_NAMES } from './i18n.js';
-import { SUB_TYPES, SUB_DIRS, SUB_DEGREES, SUB_WHERE, normRule, ruleShifts, ruleName, doAsInterval, findRoles, substitute, subCandidates, pickSubs } from './subs.js';
+import { Soloist } from './solo.js';
+import { SUB_TYPES, SUB_DIRS, SUB_DEGREES, SUB_WHERE, normRule, ruleShifts, ruleName, doAsInterval, findRoles, substitute, subCandidates, pickSubs, randomRules } from './subs.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -30,6 +31,8 @@ const DEF = {
   mode: 'digi', subSongId: 'sub1', subRules: [{ t: 'tri', dir: null, d: 'V', w: 'V' }], subVary: 'same', subEvery: 1, subAhead: true, subKind: 'rel', subSets: [], subSetName: '',
 };
 const S = Object.assign({}, DEF, store.get('jd.settings', {}));
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+S.subSets = (S.subSets || []).map(x => ({ ...x, name: capFirst(x.name) })); if (S.subSetName) S.subSetName = capFirst(S.subSetName);
 S.vol = Object.assign({}, DEF.vol, S.vol || {});
 S.every = Object.assign({}, DEF.every, S.every || {});
 if (!S.sets || !S.sets.length) S.sets = DEF.sets;
@@ -212,6 +215,18 @@ function loadSong(id) {
   restAll();
   renderAll();
 }
+/** In substi mode the count-in dots go just above the line where the music starts, wherever it is on the page. */
+function placeCountIn() {
+  if (S.mode !== 'substi') return;
+  const i = seq ? seq.startIndex(UI.start) : 0;
+  const cell = $('subGrid').querySelector(`.cell[data-i="${i}"]`), line = cell && cell.closest('.sline');
+  $('progress').style.top = line ? (line.offsetTop - 47) + 'px' : '';
+  if (line) {
+    const r = line.getBoundingClientRect(), topB = document.querySelector('.top').getBoundingClientRect().bottom;
+    if (r.top - 40 < topB || r.bottom > document.querySelector('.transport').getBoundingClientRect().top) window.scrollBy({ top: r.top - 60 - topB, behavior: 'smooth' });
+  }
+}
+const soloist = new Soloist();
 function savePrefs() { const p = prefs(); p.start = UI.start; p.range = UI.range; p.loop = UI.loop; saveS(); }
 
 /* ---------------- transport ---------------- */
@@ -219,10 +234,12 @@ async function play() {
   await audio.init();
   if (P.playing && P.paused) { await audio.resume(); P.paused = false; setPlayIcon(); wake(true); return; }
   if (P.playing) { await audio.suspend(); P.paused = true; setPlayIcon(); return; }
+  placeCountIn();
   await audio.resume();
   ensureSamples();
   audio.newSession();
   groove.reset();
+  soloist.reset(); P.soloLast = false;
   seq.reset(UI.start);
   P.slotChord = {};
   P.slotChord[0] = seq.E[seq.ev].chord;
@@ -353,6 +370,37 @@ function onBeat(b, lapRem = Infinity) {
       if (Math.abs(off - 0.5) < 1e-6) off = sw;
       const first = j === 0;
       audio.play({ kind: 'arp', midi: mids[j], t: b.t + off * b.spb, dur: Math.max(0.25, d * b.spb * 1.6), v: first ? 0.8 : 0.62 });
+    }
+  }
+  // "Let me solo" (substi mode): a bebop line on jazz guitar that goes through the substitutes and resolves them;
+  // in the last bar it always comes to rest on a note of the written chord
+  if (S.mode === 'substi' && S.solo) {
+    const E = seq.E, bpb = song.meter.num, [ra, rb] = seq.region();
+    let left = E[b.evIdx].beats - b.bi;                       // beats to the end of the lap, this one included
+    for (let j = b.evIdx + 1; j <= rb; j++) left += E[j].beats;
+    let from = b.bi;                                          // beats since the start of the lap, for the bar it is in
+    for (let j = ra; j < b.evIdx; j++) from += E[j].beats;
+    const subs = currentSubs();
+    const chordOf = (j, written) => (!written && subs[j] && parseChord(subs[j])) || E[j].chord;
+    const same = (x, y) => x === y || (!!x && !!y && x.root === y.root && x.q === y.q);
+    const lastBar = left <= bpb, nextInLast = left - 1 <= bpb;
+    const sameEv = b.bi < E[b.evIdx].beats - 1, nj = sameEv ? b.evIdx : (b.nextEv ? b.nextEv.i : b.evIdx);
+    const chord = chordOf(b.evIdx, lastBar), nextChord = chordOf(nj, nextInLast);
+    // how long this chord lasts (a repeated bar is the same chord), and the one that follows it
+    let changeIn = E[b.evIdx].beats - b.bi, thenChord = null;
+    for (let j = b.evIdx + 1; j <= rb && !thenChord; j++) { if (same(chordOf(j), chord)) changeIn += E[j].beats; else thenChord = chordOf(j); }
+    changeIn = Math.min(changeIn, left - bpb);                // the last bar is another matter
+    const notes = soloist.beat({ chord, nextChord, changeNext: !same(nextChord, chord), lastBar, firstOfLast: lastBar && !P.soloLast, beatsLeft: left,
+      simple: !lastBar && !!subs[b.evIdx], changeIn, thenChord, bar: Math.floor(from / bpb), beatInBar: from % bpb, bpb });
+    P.soloLast = lastBar;
+    if (lastBar && left <= 1) soloist.reset();                 // the next lap starts a new phrase
+    // the solo swings lighter than the band, closer to even eighths. A note lasts until the place its written length
+    // reaches (so joined notes really join), and a staccato one is cut to less than half of that
+    const sw = song.meter.den === 4 ? 0.5 + (swingRatio(st, tempo()) - 0.5) * 0.5 : 0.5;
+    const pos = x => { const w = Math.floor(x + 1e-6), f = x - w; return w + (Math.abs(f - 0.5) < 1e-6 ? sw : f); };
+    for (const n of notes) {
+      const from = pos(n.off), len = (pos(n.off + n.dur) - from) * b.spb;
+      audio.play({ kind: 'arp', inst: 'jguitar', midi: n.midi, t: b.t + from * b.spb, dur: n.art === 'stac' ? Math.min(len * 0.45, 0.2) : len, v: n.v, art: n.art, damp: n.damp });
     }
   }
   for (const n of groove.beat(b, { style: st, meter: song.meter, harmony: harmonyFamily(), tempo: tempo(), complexity: S.complexity })) {
@@ -486,6 +534,16 @@ function renderDots(inSlot, len, bpb) {
 let flashT = 0;
 function onBeatVisual(i) {
   $('countLbl').textContent = '';
+  // in the last bar of a lap that goes round again, the chart goes back up to where it starts, so you can read it in time
+  if (S.mode === 'substi' && i.lapRem <= song.meter.num && i.lapRem < Infinity && !follow.backUp) {
+    follow.backUp = true;
+    const a = seq.region()[0], cell = $('subGrid').querySelector(`.cell[data-i="${a}"]`), line = cell && cell.closest('.sline');
+    if (line) {
+      const topB = document.querySelector('.top').getBoundingClientRect().bottom, r = line.getBoundingClientRect();
+      if (r.top - 12 < topB || r.bottom > document.querySelector('.transport').getBoundingClientRect().top) window.scrollBy({ top: r.top - 12 - topB - r.height * 0.4, behavior: 'smooth' });
+    }
+  }
+  if (i.lapRem > song.meter.num) follow.backUp = false;
   if (S.mode === 'substi' && S.subVary === 'lap') {
     const lap = i.lap + (S.subAhead && UI.loop !== 'off' && i.lapRem <= song.meter.num ? 1 : 0);
     const seed = Math.floor((lap - 1) / (S.subEvery || 1)) + 1;
@@ -556,7 +614,7 @@ async function wake(on) {
 
 /* ---------------- samples ---------------- */
 const loadState = {};
-audio.onStatus = (inst, st) => { if (inst === 'vibes') return; loadState[inst] = st; renderSoundStatus(); };
+audio.onStatus = (inst, st) => { if (inst === 'vibes' || inst === 'jguitar') return; loadState[inst] = st; renderSoundStatus(); };
 /* Pop uses its own band: electric bass, and piano / synth / clean electric guitar. */
 const isPop = () => style() === 'even';
 const harmonyFamily = () => (isPop() ? S.harmonyPop : S.harmony);
@@ -564,7 +622,7 @@ function sounds() {
   if (!isPop()) return { bass: 'bass', harmony: S.harmony };
   return { bass: 'ebass', harmony: { piano: 'piano', synth: 'synth', guitar: 'eguitar' }[S.harmonyPop] || 'piano' };
 }
-function ensureSamples() { const s = sounds(); audio.load('drums'); audio.load(s.bass); audio.load(s.harmony); if (S.listen && S.mode !== 'substi') audio.load('vibes'); }
+function ensureSamples() { const s = sounds(); audio.load('drums'); audio.load(s.bass); audio.load(s.harmony); if (S.mode === 'substi' ? S.solo : S.listen) audio.load(S.mode === 'substi' ? 'jguitar' : 'vibes'); }
 function renderSoundStatus() {
   const s = sounds();
   const need = ['drums', s.bass, s.harmony];
@@ -718,7 +776,7 @@ function renderSoPane() {
   setSeg('countSeg', String(S.countBars));
   setSeg('cxSeg', String(S.complexity));
   const names = { bass: 'Baix', drums: 'Bateria', comp: 'Harmonia', arp: 'Arpegi', master: 'General' };
-  if (S.mode === 'substi') delete names.arp; // no arpeggios sound in substi mode
+  if (S.mode === 'substi') { if (S.solo) names.arp = 'Solo'; else delete names.arp; }   // in substi mode the vibraphone only plays the solo
   $('mixer').innerHTML = Object.keys(names).map(k => `<div class="mix"><label for="v-${k}">${names[k]}</label><input type="range" id="v-${k}" data-k="${k}" min="0" max="100" value="${Math.round(S.vol[k] * 100)}"><output id="o-${k}">${Math.round(S.vol[k] * 100)}</output></div>`).join('');
   renderSoundStatus();
 }
@@ -896,6 +954,13 @@ $('subClear').onclick = () => {
   if (!$('subClear').classList.contains('danger')) { $('subClear').classList.add('danger'); $('subClear').textContent = 'Segur? Toca un altre cop'; setTimeout(() => { $('subClear').classList.remove('danger'); $('subClear').textContent = 'Esborra-les totes'; }, 3000); return; }
   snap(); S.subRules = []; $('subClear').classList.remove('danger'); $('subClear').textContent = 'Esborra-les totes'; subsChanged();
 };
+// a random handful of substitutions, as if picked by hand (never the ones that are already there)
+$('subRandom').onclick = () => {
+  const now = JSON.stringify(S.subRules);
+  let r = randomRules();
+  for (let k = 0; k < 5 && JSON.stringify(r) === now; k++) r = randomRules();
+  snap(); S.subRules = r; subsChanged();
+};
 $('subSave').onclick = () => { $('subSaveRow').hidden = false; $('subSetName').focus(); };
 $('subSetOk').onclick = () => {
   const name = $('subSetName').value.trim();
@@ -905,6 +970,7 @@ $('subSetOk').onclick = () => {
 };
 $('subSetName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('subSetOk').click(); } if (e.key === 'Escape') $('subSaveRow').hidden = true; };
 function saveSet(name) {
+  name = capFirst(name);
   S.subSets = (S.subSets || []).filter(x => x.name !== name).concat([{ name, rules: S.subRules.map(r => ({ ...r })) }]);
   S.subSetName = name; subsChanged(true); renderSets(); toast(`Set «${name}» desat.`);
 }
@@ -1062,6 +1128,8 @@ function setEditMode(on) {
 $('editBtn').onclick = () => setEditMode(!UI.edit);
 $('subEditBtn').onclick = () => setEditMode(!UI.edit);
 $('subHideBtn').onclick = () => { S.subHide = !S.subHide; saveS(); $('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide)); renderGrid(); };
+$('soloBtn').onclick = () => { S.solo = !S.solo; saveS(); $('soloBtn').setAttribute('aria-pressed', String(!!S.solo)); renderSoPane(); if (S.solo && audio.ctx) audio.load('jguitar'); };
+$('soloBtn').setAttribute('aria-pressed', String(!!S.solo));
 $('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide));
 function closeChordEdit() { const b = $('chordEd'); if (b) b.remove(); document.querySelectorAll('.score .cell.edcell').forEach(c => c.classList.remove('edcell')); }
 function openChordEdit(i, cell) {
