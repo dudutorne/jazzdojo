@@ -15,6 +15,9 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
 
 ## Com s'utilitza
 
+- **Mòbil i tauleta:** les opcions (Arpegis, Mix, Acords o Substitucions) surten per la dreta amb la pestanya ‹, i
+  s'amaguen tocant-la o lliscant cap a la dreta. Idioma, tema i «Bug?» són al botó «⋯», i el compàs passa a Mix.
+- **Primera vegada:** el botó «Com funciona» es ressalta i es mou tres vegades la primera vegada que obres cada mode.
 - **Mòbil en horitzontal:** només es veuen les dues files d'arpegis, el botó «Mostra l'acord» (l'ajuda surt al
   costat) i els controls de reproducció, amb els números tan grans com hi caben.
 - **Pantalla de pràctica:**
@@ -48,7 +51,7 @@ Creada per **Edu Torné**. Llicència [CC BY-NC-SA 4.0](https://creativecommons.
     d'arrossegar.
   - Doble toc a qualsevol acord per sortir del bucle (també s'atura la música).
 - **Altres controls:**
-  - Restart (`R`), play/pausa (espai), stop (`Esc`) i tempo (fletxes). Stop torna al principi: el següent play sona des del primer acord (o des de l'inici del tram en bucle).
+  - Restart (`R`), play/pausa (espai), stop (`Esc`) i tempo (fletxes). Stop torna al principi i treu el bucle: el següent play sona tot l'exercici des del primer acord. `E` activa o desactiva l'edició dels acords.
 - **So:**
   - Estil: swing, bossa, pop o balada.
   - Harmonia: piano, Rhodes o guitarra jazz. En pop la banda canvia: baix elèctric en lloc de contrabaix, i harmonia
@@ -140,10 +143,16 @@ seus exercicis i els seus ajustos, i en canviar de mode el cercle del logo fa un
   - El botó «Com funciona» explica aquest mode quan hi ets, i les dreceres per desfer i refer a l'ordinador.
 - **A cada to i a cada volta:** la mateixa substitució a tot arreu, una de diferent a cada to, o de noves a cada volta
   (cada N voltes, i amb l'opció de veure la següent un compàs abans).
+- **On apareix:** cada regla pot posar la substitució sota el ii, el V, el I o més d'un alhora (es marquen al menú i
+  es tanca amb «Afegeix»).
+- **Dues substitucions per compàs:** amb aquesta opció surt una segona substitució a la meitat dreta del compàs, a la
+  mateixa mida, i el solo hi canvia a mig compàs.
 - **Sets:** les substitucions actives es poden desar amb un nom i tornar a carregar en qualsevol exercici. El nom del
   set que fas servir surt a la dreta del títol; tocant-lo s'obre la llista de sets.
+  Al costat de la paperera hi ha el botó de compartir, que copia un enllaç al set; qui l'obre el té importat. També
+  es pot importar enganxant l'enllaç, triant un fitxer o arrossegant-lo a la llista.
 - **Editar:** amb el llapis es poden canviar els acords i també la substitució de cada acord (amb «La mateixa»,
-  el canvi es fa a tots els tons). L'ull amaga les substitucions. ⌘Z / Ctrl+Z desfà i ⌘⇧Z / Ctrl+Shift+Z refà.
+  el canvi es fa a tots els tons). L'ull (o la tecla `A`) amaga les substitucions; tocant una substitució activa es pot canviar. ⌘Z / Ctrl+Z desfà i ⌘⇧Z / Ctrl+Shift+Z refà.
 - **Voltes:** a la barra de baix es tria quantes vegades sona tota la progressió (sense bucle).
 - La banda toca els acords originals; en aquest mode no sona l'arpegi.
 - **Let me solo:** una guitarra de jazz improvisa un solo de bebop que passa per les substitucions i les resol:
