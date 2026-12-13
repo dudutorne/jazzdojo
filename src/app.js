@@ -78,7 +78,7 @@ function barByBar(events) {
   return events.flatMap(e => (Number.isInteger(e.bars) && e.bars > 1 ? Array.from({ length: e.bars }, () => ({ ...e, bars: 1 })) : [e]));
 }
 function substiExercises() {
-  return SUBSTI_IREAL.map(([id, url]) => { const s = parseIReal(url)[0]; return { ...s, events: barByBar(s.events), id, mode: 'substi', style: 'swing', level: 'blanc', goals: ['ii-V-I', 'substitucions'], key: 'totes' }; });
+  return SUBSTI_IREAL.map(([id, url]) => { const s = parseIReal(url)[0]; return { ...s, events: barByBar(s.events), id, mode: 'substi', bpm: 120, style: 'swing', level: 'blanc', goals: ['ii-V-I', 'substitucions'], key: 'totes' }; });
 }
 function seedLibrary() {
   const a = generateCycle(['^9', '9', '-9'], 5, 0, 1);
@@ -147,6 +147,12 @@ if (S.v < 18) {
   for (const s of library) if (s.mode === 'substi' && s.events.some(e => Number.isInteger(e.bars) && e.bars > 1)) { s.events = barByBar(s.events); delete s.subEdits; delete s.subRoleEdits; }
   store.set('jd.library', library);
   S.v = 18;
+}
+// v19: the substi exercises start at 120 bpm (a tempo you chose stays)
+if (S.v < 19) {
+  for (const s of library) if (['sub1', 'sub2', 'sub3'].includes(s.id)) s.bpm = 120;
+  store.set('jd.library', library);
+  S.v = 19;
 }
 S.complexity = S.complexity < 0.35 ? 0.2 : S.complexity <= 0.7 ? 0.5 : 1;
 const saveLib = () => store.set('jd.library', library);
