@@ -135,6 +135,9 @@ seus exercicis i els seus ajustos, i en canviar de mode el cercle del logo fa un
   - **Do mòbil:** escrius l'acord com si fos en Do (per exemple `Fm7`) i on apareix; l'app el porta a cada to.
   - Per defecte hi ha *Tritò del V al V*. Si hi ha més d'una opció per a un acord, l'app tria la que no repeteix
     nota dins del mateix ii–V–I.
+  - **Random:** posa d'una a tres substitucions a l'atzar, cadascuna sota un acord diferent del ii–V–I, com si les
+    haguessis triat a mà.
+  - També es pot escriure la substitució a mà: amb el llapis, tocant l'acord.
 - **A cada to i a cada volta:** la mateixa substitució a tot arreu, una de diferent a cada to, o de noves a cada volta
   (cada N voltes, i amb l'opció de veure la següent un compàs abans).
 - **Sets:** les substitucions actives es poden desar amb un nom i tornar a carregar en qualsevol exercici. El nom del
@@ -143,6 +146,15 @@ seus exercicis i els seus ajustos, i en canviar de mode el cercle del logo fa un
   el canvi es fa a tots els tons). L'ull amaga les substitucions. ⌘Z / Ctrl+Z desfà i ⌘⇧Z / Ctrl+Shift+Z refà.
 - **Voltes:** a la barra de baix es tria quantes vegades sona tota la progressió (sense bucle).
 - La banda toca els acords originals; en aquest mode no sona l'arpegi.
+- **Let me solo:** una guitarra de jazz improvisa un solo de bebop que passa per les substitucions i les resol:
+  - corxeres amb swing (més suau que el de la banda), amb una nota de l'acord a cada temps; entre temps, notes de pas
+    de l'escala i el cromatisme de les escales bebop, i les notes guia (3a i 7a) quan canvia l'acord;
+  - de tant en tant, arpegis i envoltaments diatònics en tresets, l'arpegi de la 3a a la 9a (amb la ♭9 al dominant),
+    anticipacions lligades sobre la barra de compàs i notes llargues;
+  - frases de quatre compassos: al quart respira (nota llarga o silenci); pot empalmar-ne dues, però mai tres;
+  - sobre els acords substituts, corxeres senzilles de l'escala, perquè se senti el color de l'acord;
+  - articulacions de guitarrista: amb pua, lligats (hammer-on i pull-off), slides, notes curtes i notes fantasma;
+  - a l'últim compàs resol sempre en una nota llarga (3a, fonamental o 5a).
 
 ## Arquitectura
 
@@ -150,11 +162,12 @@ seus exercicis i els seus ajustos, i en canviar de mode el cercle del logo fa un
 |---|---|
 | `src/theory.js` | Llegeix els símbols d'acord (text i notació iReal), calcula els intervals de cada grau, els graus escrits a l'acord i la família de l'acord. |
 | `src/ireal.js` | Importa d'iReal Pro (desofuscació, repeticions, caselles i compàs) i d'acords escrits a mà. També genera cicles. Format intermedi propi: `{label, bars}`. |
-| `src/subs.js` | Substitucions: troba els ii–V–I, aplica les regles (relatives o en Do mòbil) i tria una substitució per acord. |
+| `src/subs.js` | Substitucions: troba els ii–V–I, aplica les regles (relatives o en Do mòbil) i tria una substitució per acord. També en proposa a l'atzar. |
+| `src/solo.js` | «Let me solo»: inventa la línia de bebop temps a temps (notes, ritme, frases i articulació). |
 | `src/arps.js` | Motor de patrons: aleatoris sense repeticions seguides, llistes pròpies, filtre de graus escrits. Desa els arpegis per posició (*slot*). |
 | `src/sequencer.js` | Rellotge musical: decideix l'acord, el temps i el compàs de cada moment, quan comença un arpegi nou (per acord, temps, compassos o segons), els bucles i els salts. |
 | `src/groove.js` | Acompanyament: baix walking amb notes d'aproximació, voicings sense fonamental enllaçats, patrons de comping i bateria humanitzada, per a cada estil i compàs. |
-| `src/audio.js` | Web Audio: mostres d'àudio (amb so sintetitzat de reserva mentre carreguen), busos, mesclador i reverberació. |
+| `src/audio.js` | Web Audio: mostres d'àudio (amb so sintetitzat de reserva mentre carreguen), busos, mesclador i reverberació. La guitarra del solo té el seu amplificador i les seves articulacions. |
 | `src/app.js` | Estat, desament local, planificador i interfície. |
 
 El planificador avança temps a temps uns 150 ms per davant del rellotge d'àudio. La interfície només aplica
@@ -207,6 +220,8 @@ python3 tools/logo.py <Saira-Black.ttf> <Saira-SemiBold.ttf> public/icons
 
 - **App i codi:** © 2026 Edu Torné, llicència [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): es pot compartir i adaptar citant l'autor, sense ús comercial i amb la mateixa llicència.
 - **Vibràfon:** MusyngKite, de [gleitz/midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), llicència CC BY-SA 3.0.
+- **Guitarra del solo:** [Karoryfer Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar), una Epiphone amb
+  cordes llises tocada per D. Smolken, llicència CC0. Les mostres s'han retallat, igualat i se'ls ha allargat el sustain.
 - **Contrabaix:** [D. Smolken Double Bass](https://github.com/sfzinstruments/dsmolken.double-bass), llicència CC0.
 - **Piano:** [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano), d'Alexander Holm,
   llicència [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Les mostres s'han convertit a mono, s'han retallat
