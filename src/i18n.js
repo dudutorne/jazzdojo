@@ -1,9 +1,9 @@
-// Interface language. The app is written in Catalan; English and Spanish are applied on top by translating the text the page shows
+// Interface language. The app is written in Catalan; English is applied on top by translating the text the page shows
 // (static markup and everything the app renders later), so the rest of the code stays in one language.
 
 const KEY = 'jd.lang';
-export const LANGS = ['ca', 'es', 'en'];
-export const LANG_NAMES = { ca: 'Català', es: 'Castellano', en: 'English' };
+export const LANGS = ['ca', 'en'];
+export const LANG_NAMES = { ca: 'Català', en: 'English' };
 
 export function getLang() {
   try {
@@ -14,8 +14,8 @@ export function getLang() {
 }
 /**
  * The first language for someone who hasn't chosen one, from where they are (time zone) and their browser languages:
- * in Catalonia, Andorra, the rest of Spain… Catalan (it's a Catalan app); elsewhere Catalan or Spanish if the browser
- * asks for them, otherwise English (so from America or anywhere else it opens in English).
+ * in Catalonia, Andorra, the rest of Spain… Catalan (it's a Catalan app); elsewhere Catalan if the browser asks for it
+ * (or Spanish, which reads it more easily than English), otherwise English.
  */
 export function guessLang() {
   let tz = '', langs = [];
@@ -24,7 +24,7 @@ export function guessLang() {
   if (/^(Europe\/Madrid|Europe\/Andorra|Atlantic\/Canary|Africa\/Ceuta)$/.test(tz)) return 'ca';
   for (const l of langs) {
     if (l.startsWith('ca')) return 'ca';
-    if (l.startsWith('es')) return 'es';
+    if (l.startsWith('es')) return 'ca';
     if (l.startsWith('en')) return 'en';
   }
   return 'en';
@@ -149,115 +149,47 @@ const EN = {
   'Escriu almenys un acord.': 'Write at least one chord.',
   'Tria almenys un tipus d\'acord.': 'Pick at least one chord type.',
   'JazzDojo · fet per Edu Torné': 'JazzDojo · made by Edu Torné',
-};
-
-const ES = {
-  'Com funciona?': '¿Cómo funciona?', 'Com funciona': 'Cómo funciona',
-  'JazzDojo et proposa arpegis sobre una progressió d\'acords. Està pensada per a progressions que et sàpigues de memòria, tot i que també hi ha l\'opció de visualitzar els acords.':
-    'JazzDojo te propone arpegios sobre una progresión de acordes. Está pensada para progresiones que te sepas de memoria, aunque también tienes la opción de ver los acordes.',
-  'Tria un exercici a «Exercicis». També en pots importar d\'iReal Pro, escriure els acords o crear-ne per cicles.':
-    'Elige un ejercicio en «Ejercicios». También puedes importarlos de iReal Pro, escribir los acordes o crearlos por ciclos.',
-  'Prem ▶. Després del compte d\'entrada sona la banda: baix, bateria i harmonia.':
-    'Pulsa ▶. Después de la cuenta de entrada suena la banda: bajo, batería y armonía.',
-  'Toca els graus que surten a la pantalla, per exemple 5 3 9 7 1, sobre l\'acord que sona. El número vermell és la primera nota.':
-    'Toca los grados que salen en la pantalla, por ejemplo 5 3 9 7 1, sobre el acorde que suena. El número rojo es la primera nota.',
-  'Si et perds, prem «Mostra l\'acord». Amb el Chicken mode també hi veus les notes.':
-    'Si te pierdes, pulsa «Mostrar el acorde». Con el Chicken mode también ves las notas.',
-  'A Arpegis tries quins graus surten i quan canvien. A Mix, l\'estil, els instruments, el volum i el compte d\'entrada.':
-    'En Arpegios eliges qué grados salen y cuándo cambian. En Mix, el estilo, los instrumentos, el volumen y la cuenta de entrada.',
-  'A Acords tens la partitura: toca un acord i el botó ▶ que hi apareix per començar des d\'allà, o mantén-lo premut i arrossega per fer un bucle.':
-    'En Acordes tienes la partitura: toca un acorde y el botón ▶ que aparece para empezar desde ahí, o mantenlo pulsado y arrastra para hacer un bucle.',
-  'Tecles: espai per tocar o fer pausa, A per mostrar l\'acord, Esc per aturar, fletxes amunt i avall per canviar el tempo.':
-    'Teclas: espacio para tocar o pausar, A para mostrar el acorde, Esc para parar, flechas arriba y abajo para cambiar el tempo.',
-  'Cicle de quartes · tots els acords de 9 i ♭9': 'Ciclo de cuartas · todos los acordes de 9 y ♭9',
-  'Exercicis': 'Ejercicios', 'Canvia el tema': 'Cambiar el tema', 'Canvia d\'exercici': 'Cambiar de ejercicio',
-  'Canvi d\'acord': 'Cambio de acorde', 'Mostra l\'acord': 'Mostrar el acorde', 'Chicken mode': 'Chicken mode',
-  'Canvia l\'idioma': 'Cambiar el idioma', 'Idioma': 'Idioma',
-  'Arpegis': 'Arpegios', 'Mix': 'Mix', 'Acords': 'Acordes',
-  'Aleatoris': 'Aleatorios', 'Els meus patrons': 'Mis patrones', 'Origen dels arpegis': 'Origen de los arpegios',
-  'Graus que poden sortir': 'Grados que pueden salir', 'Notes per arpegi': 'Notas por arpegio',
-  'Menys notes': 'Menos notas', 'Més notes': 'Más notas',
-  'Conjunt de patrons': 'Conjunto de patrones', 'Nom del conjunt': 'Nombre del conjunto', 'Patrons': 'Patrones', 'Nou': 'Nuevo', 'Esborra': 'Borrar',
-  'Separa els patrons amb comes: 13579, 53971, 1357. Per a l\'11 i el 13, separa els graus amb guions: 1-3-11-7.':
-    'Separa los patrones con comas: 13579, 53971, 1357. Para el 11 y el 13, separa los grados con guiones: 1-3-11-7.',
-  'Barrejats': 'Mezclados', 'En ordre': 'En orden',
-  'Quan canvia l\'arpegi': 'Cuándo cambia el arpegio', 'Cada acord': 'Cada acorde', 'Compassos': 'Compases', 'Cada': 'Cada',
-  'Cada quants compassos': 'Cada cuántos compases', 'Menys': 'Menos', 'Més': 'Más',
-  'Arpegi nou també quan canvia l\'acord': 'Arpegio nuevo también cuando cambia el acorde',
-  'A cada volta del bucle': 'En cada vuelta del bucle', 'Arpegis nous': 'Arpegios nuevos', 'Els mateixos': 'Los mismos',
-  'Antelació de l\'arpegi nou (temps)': 'Antelación del arpegio nuevo (tiempos)',
-  'Menys antelació': 'Menos antelación', 'Més antelació': 'Más antelación',
-  'Estil': 'Estilo', 'Swing': 'Swing', 'Bossa': 'Bossa', 'Pop': 'Pop', 'Balada': 'Balada',
-  'Harmonia': 'Armonía', 'Piano': 'Piano', 'Rhodes': 'Rhodes', 'Guitarra': 'Guitarra', 'Synth': 'Synth',
-  'Mesclador': 'Mezclador', 'Arpegi': 'Arpegio', 'Escolta l\'arpegi': 'Escucha el arpegio', 'Figura rítmica': 'Figura rítmica',
-  'Negra': 'Negra', 'Corxera amb punt': 'Corchea con puntillo', 'Corxera': 'Corchea', 'Treset de corxeres': 'Tresillo de corcheas', 'Semicorxera amb punt': 'Semicorchea con puntillo', 'Semicorxera': 'Semicorchea',
-  'Digitació': 'Digitación', 'Mostra-les totes': 'Mostrar todas', 'Més petit': 'Más pequeño', 'Més gran': 'Más grande',
-  'Baix': 'Bajo', 'Bateria': 'Batería', 'General': 'General',
-  'Complexitat de l\'acompanyament': 'Complejidad del acompañamiento',
-  'Simple': 'Simple', 'Normal': 'Normal', 'Alta': 'Alta',
-  'Compte d\'entrada': 'Cuenta de entrada', 'Sense': 'Sin', '1 compàs': '1 compás', '2 compassos': '2 compases',
-  'Sons reals: encara no carregats': 'Sonidos reales: aún no cargados', 'Sons reals carregats': 'Sonidos reales cargados',
-  'No s\'han pogut carregar alguns sons: sonen sintetitzats': 'No se han podido cargar algunos sonidos: suenan sintetizados',
-  'Carregant els sons reals… mentrestant sonen sintetitzats': 'Cargando los sonidos reales… mientras tanto suenan sintetizados',
-  'Els sons reals es carreguen quan prems ▶': 'Los sonidos reales se cargan al pulsar ▶',
-  'Partitura gran': 'Partitura grande', 'Tanca': 'Cerrar', 'Enviat! Moltes gràcies.': '¡Enviado! Muchas gracias.', 'No s\'ha pogut enviar. Comprova la connexió i torna-ho a provar.': 'No se ha podido enviar. Comprueba la conexión y vuelve a intentarlo.',
-  'Descriu-lo i intentaré arreglar-lo. Obert a suggeriments també!': 'Descríbelo e intentaré arreglarlo. ¡Abierto a sugerencias también!', 'On fas servir JazzDojo': 'Dónde usas JazzDojo', 'Envia': 'Enviar', 'iPhone: icona a la pantalla d\'inici': 'iPhone: icono en la pantalla de inicio', 'Ordinador: Safari': 'Ordenador: Safari', 'Ordinador: Chrome': 'Ordenador: Chrome', 'Ordinador: Firefox': 'Ordenador: Firefox', 'Ordinador: Edge': 'Ordenador: Edge', 'Altre / no ho sé': 'Otro / no lo sé',
-  'Has trobat un bug?': '¿Has encontrado un bug?', 'Descripció del problema': 'Descripción del problema', 'Què ha passat?': '¿Qué ha pasado?',
-  'Si has trobat alguna cosa que no funciona bé, descriu-la i intentaré arreglar-la. També m\'agradarà rebre suggeriments.': 'Si has encontrado algo que no funciona bien, descríbelo e intentaré arreglarlo. También me gustará recibir sugerencias.',
-  'Explica què estaves fent, què esperaves que passés i què ha passat. Ajuda molt saber des de quin aparell i navegador ho fas servir.': 'Explica qué estabas haciendo, qué esperabas que pasara y qué ha pasado. Ayuda mucho saber desde qué dispositivo y navegador lo usas.',
-  'Envia per correu': 'Enviar por correo', 'Escriu primer què ha passat.': 'Escribe primero qué ha pasado.',
-  'S\'obrirà el teu programa de correu amb el missatge a punt per enviar. També pots escriure directament a': 'Se abrirá tu programa de correo con el mensaje listo para enviar. También puedes escribir directamente a',
-  'Toca des d\'aquí': 'Tocar desde aquí', 'Repeteix': 'Repetir',
-  'Torna a començar': 'Volver al principio', 'Atura': 'Parar', 'Reprodueix': 'Reproducir', 'Pausa': 'Pausa', 'Bucle': 'Bucle',
-  'Sense bucle': 'Sin bucle', 'Bucle de tot l\'exercici': 'Bucle de todo el ejercicio', 'Bucle del tram triat': 'Bucle del tramo elegido',
-  'Agrupament': 'Agrupación', 'Tempo': 'Tempo', 'Més lent': 'Más lento', 'Més ràpid': 'Más rápido',
-  'Arrossega amunt o avall per canviar de 5 en 5': 'Arrastra arriba o abajo para cambiar de 5 en 5',
-  'Els meus exercicis': 'Mis ejercicios', '+ Afegeix': '+ Añadir', 'Cerca': 'Buscar', 'Filtres': 'Filtros',
-  'Cerca per nom, objectiu o tonalitat': 'Buscar por nombre, objetivo o tonalidad',
-  'Cap exercici coincideix amb la cerca.': 'Ningún ejercicio coincide con la búsqueda.',
-  'Encara no tens exercicis. Afegeix-ne un a «+ Afegeix».': 'Aún no tienes ejercicios. Añade uno en «+ Añadir».',
-  'Ara practiques': 'Ahora practicas', 'Edita': 'Editar',
-  'Importa d\'iReal Pro': 'Importar de iReal Pro', 'A iReal Pro, obre la cançó o la llista i toca': 'En iReal Pro, abre la canción o la lista y pulsa',
-  'Comparteix → Exporta → HTML': 'Compartir → Exportar → HTML', '(o copia l\'enllaç).': '(o copia el enlace).',
-  'Tria aquí el fitxer .html o enganxa l\'enllaç': 'Elige aquí el archivo .html o pega el enlace', 'a la caixa.': 'en la caja.',
-  'Fitxer exportat d\'iReal Pro': 'Archivo exportado de iReal Pro', '…o enganxa aquí l\'enllaç irealb://…': '…o pega aquí el enlace irealb://…',
-  'Escriu els acords': 'Escribe los acordes',
-  'Cada | és un compàs; dos acords dins un compàs es reparteixen el temps; % repeteix l\'acord anterior. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
-    'Cada | es un compás; dos acordes en un compás se reparten el tiempo; % repite el acorde anterior. Semidisminuido: Ch o Cm7b5 (con ♭9: Chb9).',
-  'Crea l\'exercici a partir del text': 'Crear el ejercicio a partir del texto',
-  'Crea un exercici per cicles': 'Crear un ejercicio por ciclos',
-  'Tipus d\'acord, en l\'ordre que els vols tocar': 'Tipos de acorde, en el orden en que los quieres tocar',
-  'Moviment': 'Movimiento', 'Comença a': 'Empieza en', 'Compassos per acord': 'Compases por acorde', 'Compàs': 'Compás',
-  'Crea l\'exercici': 'Crear el ejercicio',
-  'Edita l\'exercici': 'Editar el ejercicio', 'Cancel·la': 'Cancelar', 'Nom': 'Nombre',
-  'Cada | és un compàs. % repeteix l\'acord anterior. Dos acords dins un compàs es reparteixen el temps. Semidisminuït: Ch o Cm7b5 (amb ♭9: Chb9).':
-    'Cada | es un compás. % repite el acorde anterior. Dos acordes en un compás se reparten el tiempo. Semidisminuido: Ch o Cm7b5 (con ♭9: Chb9).',
-  'Edita els acords': 'Editar los acordes', 'Toca l\'acord que vols canviar.': 'Toca el acorde que quieres cambiar.', 'Més opcions': 'Más opciones', 'Acord': 'Acorde', 'No reconec aquest acord. Semidisminuït: Ch o Cm7b5.': 'No reconozco este acorde. Semidisminuido: Ch o Cm7b5.',
-  'Tonalitat': 'Tonalidad', 'Dificultat (cinturó)': 'Dificultad (cinturón)', 'Objectius': 'Objetivos', 'Desa': 'Guardar', 'Desa com a còpia': 'Guardar como copia',
-  'p. ex. C, totes': 'p. ej. C, todas', 'totes': 'todas', 'Sense nom': 'Sin nombre',
-  'separats per comes: extensions, cicle de quartes, dominants alterats': 'separados por comas: extensiones, ciclo de cuartas, dominantes alterados',
-  'Blanc': 'Blanco', 'Groc': 'Amarillo', 'Taronja': 'Naranja', 'Verd': 'Verde', 'Blau': 'Azul', 'Marró': 'Marrón', 'Negre': 'Negro',
-  'Bàsics': 'Básicos',
-  'Cicle de quartes · Δ9, 9, m9': 'Ciclo de cuartas · Δ9, 9, m9',
-  'Cicle de quartes · m7, 7, Δ7 (2 compassos)': 'Ciclo de cuartas · m7, 7, Δ7 (2 compases)',
-  'Menor: ø7, 7alt, mΔ7': 'Menor: ø7, 7alt, mΔ7',
-  'cicle de quartes': 'ciclo de cuartas', 'dominants alterats': 'dominantes alterados', 'extensions': 'extensiones', 'menor': 'menor',
-  'Per quartes': 'Por cuartas', 'Per quintes': 'Por quintas', 'Cromàtic ascendent': 'Cromático ascendente', 'Cromàtic descendent': 'Cromático descendente',
-  'Per tons ascendents': 'Por tonos ascendentes', 'Per tons descendents': 'Por tonos descendentes',
-  'Per terceres menors ascendents': 'Por terceras menores ascendentes', 'Per terceres menors descendents': 'Por terceras menores descendentes',
-  'Per terceres majors ascendents': 'Por terceras mayores ascendentes', 'Per terceres majors descendents': 'Por terceras mayores descendentes',
-  'Per trítons': 'Por tritonos', 'Aleatori (les 12, sense repetir)': 'Aleatorio (las 12, sin repetir)',
-  'Toca un altre cop per esborrar': 'Pulsa otra vez para borrar',
-  'Toca la paperera un altre cop per esborrar l\'exercici.': 'Pulsa la papelera otra vez para borrar el ejercicio.',
-  'No pots esborrar l\'únic exercici.': 'No puedes borrar el único ejercicio.',
-  'És l\'únic': 'Es el único',
-  'No hi trobo cap cançó d\'iReal Pro. Tria el fitxer .html exportat o enganxa l\'enllaç irealb://. Per escriure acords a mà, fes servir «Escriu els acords».':
-    'No encuentro ninguna canción de iReal Pro. Elige el archivo .html exportado o pega el enlace irealb://. Para escribir acordes a mano, usa «Escribe los acordes».',
-  'He trobat un enllaç d\'iReal Pro però no n\'he pogut llegir els acords.': 'He encontrado un enlace de iReal Pro pero no he podido leer sus acordes.',
-  'Això és un enllaç d\'iReal Pro: enganxa\'l a «Importa d\'iReal Pro».': 'Esto es un enlace de iReal Pro: pégalo en «Importar de iReal Pro».',
-  'Escriu almenys un acord.': 'Escribe al menos un acorde.',
-  'Tria almenys un tipus d\'acord.': 'Elige al menos un tipo de acorde.',
-  'JazzDojo · fet per Edu Torné': 'JazzDojo · hecho por Edu Torné',
+  // substitutions mode
+  'digitacions': 'fingerings', 'substitucions': 'substitutions', 'Mode substitucions': 'Substitutions mode',
+  'Digitacions / Substitucions': 'Fingerings / Substitutions', 'Substitucions': 'Substitutions',
+  'Sets de substitucions': 'Substitution sets', 'Sense set': 'No set', 'Amaga les substitucions': 'Hide the substitutions',
+  'Afegeix una substitució': 'Add a substitution',
+  'També pots escriure manualment la substitució si cliques el botó d\'editar': 'You can also type a substitution yourself: tap the edit button',
+  'i selecciones l\'acord.': 'and pick the chord.',
+  'Relatiu': 'Relative', 'Do mòbil': 'Movable do', 'Substitució': 'Substitution', 'Tritò': 'Tritone', 'Semitò': 'Half step',
+  'Direcció': 'Direction', 'Totes': 'All', 'Tots': 'All', 'De quin acord': 'From which chord', 'On apareix': 'Where it appears',
+  'Afegeix': 'Add', 'Acord en Do': 'Chord in C', 'Substitucions actives': 'Active substitutions', 'Random': 'Random',
+  'Desa el set': 'Save set', 'Esborra-les totes': 'Clear all', 'Segur? Toca un altre cop': 'Sure? Tap again',
+  'Nom del set': 'Set name', 'Treu': 'Remove', 'del': 'from', 'al': 'on', 'a': 'on', 'tots': 'all', 'en Do a': 'in C on', 'igual': 'same',
+  'Encara no n\'hi ha cap. Tria-la a dalt i prem «Afegeix».': 'None yet. Choose one above and press “Add”.',
+  'A cada to i a cada volta del bucle': 'In each key and each lap of the loop', 'La mateixa': 'The same',
+  'Diferent a cada to': 'Different in each key', 'Diferent a cada volta': 'Different each lap',
+  'Canvia cada': 'Change every', 'volta': 'lap', 'voltes': 'laps', 'Mostra la següent un compàs abans': 'Show the next one a bar early',
+  'Mostra les opcions': 'Show the options', 'Amaga les opcions': 'Hide the options',
+  'Quantes voltes a tot l\'exercici': 'How many times through the whole exercise', 'Menys voltes': 'Fewer laps', 'Més voltes': 'More laps',
+  'Nom per a les substitucions d\'ara': 'Name for the current substitutions', 'Ara fas servir': 'In use',
+  'Encara no tens cap set. Posa les substitucions que vulguis, escriu un nom a dalt i prem «Desa».':
+    'You have no sets yet. Set up the substitutions you want, type a name above and press “Save”.',
+  'Primer afegeix alguna substitució.': 'Add a substitution first.',
+  'Toca la paperera un altre cop per esborrar el set.': 'Tap the bin again to delete the set.',
+  'No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.': 'I don\'t recognise this chord. Write it in C, for example Fm7 or D♭7.',
+  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Refet.': 'Redone.',
+  'cap': 'none',
+  // how it works, substitutions mode
+  'El mode substitucions serveix per aprendre a substituir acords dins dels ii–V–I. La partitura mostra cada acord i, a sota en daurat, la substitució que has de tocar.':
+    'The substitutions mode is for learning to substitute chords in ii–V–I progressions. The chart shows each chord and, under it in gold, the substitution to play.',
+  'Tria un exercici a «Exercicis»: hi ha els ii–V–I en totes les tonalitats, majors i menors. També en pots importar d\'iReal Pro.':
+    'Pick an exercise in “Exercises”: there are ii–V–Is in every key, major and minor. You can also import one from iReal Pro.',
+  'A Substitucions tria què vols practicar: el tipus (tritò, tercera menor o major, semitò), de quin acord surt i on apareix. Amb «Do mòbil» l\'escrius com si fos en Do i l\'app la porta a cada to. «Random» te\'n proposa unes quantes a l\'atzar.':
+    'In Substitutions choose what to practise: the kind (tritone, minor or major third, half step), which chord it comes from and where it appears. With “Movable do” you write it as if it were in C and the app takes it to every key. “Random” suggests a few for you.',
+  'Tria si vols la mateixa substitució a tot arreu, una de diferent a cada to o de noves a cada volta. Les substitucions actives es poden desar com un set i recuperar-les després.':
+    'Choose the same substitution everywhere, a different one in each key or new ones each lap. You can save the active substitutions as a set and load it again later.',
+  'Prem ▶ i toca les substitucions sobre la banda, que fa els acords originals. Amb «Let me solo» una guitarra improvisa un solo que hi passa per sobre.':
+    'Press ▶ and play the substitutions over the band, which plays the original chords. With “Let me solo” a guitar improvises a solo through them.',
+  'Amb el llapis pots canviar els acords o escriure tu mateix la substitució d\'un acord. L\'ull les amaga. Al mòbil, les opcions surten per la dreta amb la pestanya ‹.':
+    'With the pencil you can change the chords or type the substitution for a chord yourself. The eye hides them. On a phone, the options slide in from the right with the ‹ tab.',
+  'A l\'ordinador: espai per tocar o fer pausa, Esc per aturar, fletxes amunt i avall per canviar el tempo. Si edites a mà, Ctrl+Z (⌘Z al Mac) desfà l\'últim canvi i Ctrl+Maj+Z (⌘⇧Z) el refà.':
+    'On a computer: space to play or pause, Esc to stop, up and down arrows to change the tempo. If you edit by hand, Ctrl+Z (⌘Z on a Mac) undoes the last change and Ctrl+Shift+Z (⌘⇧Z) redoes it.',
 };
 
 // Messages with variable parts (replaced anywhere in a text, so joined messages work too)
@@ -278,26 +210,11 @@ const PATTERNS_EN = [
   [/Sons: contrabaix de D\. Smolken \(CC0\); piano Salamander Grand Piano d'Alexander Holm \(CC BY 3\.0\); Rhodes i vibràfon de MusyngKite, guitarres i baix elèctric de FatBoy/g,
     'Sounds: double bass by D. Smolken (CC0); Salamander Grand Piano by Alexander Holm (CC BY 3.0); Rhodes and vibraphone from MusyngKite, guitars and electric bass from FatBoy'],
   [/bateria Virtuosity Drums/g, 'drums Virtuosity Drums'], [/Tipografies Saira i Fira Sans/g, 'Fonts Saira and Fira Sans'],
+  // substitutions mode: rule names and sets
+  [/^Set «(.+)» desat\.$/g, 'Set “$1” saved.'], [/^Set «(.+)» carregat\.$/g, 'Set “$1” loaded.'],
+  [/Tritò/g, 'Tritone'], [/ totes\b/g, ' all'], [/\btots\b/g, 'all'], [/(\d)a ([↑↓])/g, '$1th $2'],
 ];
 
-const PATTERNS_ES = [
-  [/Importat amb èxit: «(.+?)»\./g, 'Importado: «$1».'],
-  [/Importades amb èxit (\d+) cançons; obro «(.+?)»\./g, 'Importadas $1 canciones; abro «$2».'],
-  [/Atenció: no reconec (.+?), i sonaran com a silenci\./g, 'Atención: no reconozco $1, y sonarán como silencio.'],
-  [/Exercici creat amb èxit \((\d+) acords\)\./g, 'Ejercicio creado ($1 acordes).'],
-  [/Exercici creat amb èxit: «(.+?)»\./g, 'Ejercicio creado: «$1».'],
-  [/No reconec aquests acords: /g, 'No reconozco estos acordes: '],
-  [/^Edita «(.+)»$/g, 'Editar «$1»'], [/^Esborra «(.+)»$/g, 'Borrar «$1»'],
-  [/^Cinturó (.+)$/g, (m, b) => `Cinturón ${(ES[b] || b).toLowerCase()}`],
-  [/^Compàs (\d+\/\d+)$/g, 'Compás $1'],
-  [/\b(\d+) acords\b/g, '$1 acordes'], [/ · en ([A-G][♭♯b#]?m?)$/g, ' · en $1'],
-  [/corxeres/g, 'corcheas'], [/ \(còpia\)/g, ' (copia)'],
-  [/\b(\d+) compassos\b/g, '$1 compases'],
-  [/^Creada per (.+?) · Llicència /g, 'Creada por $1 · Licencia '],
-  [/Sons: contrabaix de D\. Smolken \(CC0\); piano Salamander Grand Piano d'Alexander Holm \(CC BY 3\.0\); Rhodes i vibràfon de MusyngKite, guitarres i baix elèctric de FatBoy/g,
-    'Sonidos: contrabajo de D. Smolken (CC0); piano Salamander Grand Piano de Alexander Holm (CC BY 3.0); Rhodes y vibráfono de MusyngKite, guitarras y bajo eléctrico de FatBoy'],
-  [/bateria Virtuosity Drums/g, 'batería Virtuosity Drums'], [/Tipografies Saira i Fira Sans/g, 'Tipografías Saira y Fira Sans'],
-];
 let DICT = null, PATTERNS = [];
 
 export function tr(text) {
@@ -333,7 +250,7 @@ function translateNode(node) {
 export function startI18n(lang) {
   document.documentElement.lang = lang;
   if (lang === 'ca') return;
-  DICT = lang === 'es' ? ES : EN; PATTERNS = lang === 'es' ? PATTERNS_ES : PATTERNS_EN;
+  DICT = EN; PATTERNS = PATTERNS_EN;
   translateNode(document.body);
   new MutationObserver(list => {
     for (const m of list) {
