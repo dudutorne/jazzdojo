@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findRoles, substitute, subCandidates, pickSubs, ruleShifts, normRule, ruleName, randomRules } from '../src/subs.js';
+import { findRoles, substitute, subCandidates, pickSubs, ruleShifts, normRule, ruleName, randomRules, whereOf, whereName } from '../src/subs.js';
 
 test('finds ii–V–I in major and minor', () => {
   assert.deepEqual(findRoles(['D-7', 'G7', 'C^7', 'G-7', 'C7', 'F^7']).roles, ['ii', 'V', 'I', 'ii', 'V', 'I']);
@@ -84,4 +84,16 @@ test('random rules: one to three valid ones, each under a different chord', () =
     }
   }
   assert.deepEqual([...sizes].sort(), [1, 2, 3]);
+});
+
+test('a rule can write its substitute under two chords of the ii–V–I', () => {
+  const labels = ['D-7', 'G7', 'C^7'];
+  const c = subCandidates(labels, [{ t: 'tri', dir: null, d: 'V', w: 'ii+V' }]);
+  assert.deepEqual(c.map(x => x.list), [['Db7'], ['Db7'], []]);
+  const d = subCandidates(labels, [{ t: 'do', chord: 'Fm7', w: 'V+I' }]);
+  assert.deepEqual(d.map(x => x.list), [[], ['Fm7'], ['Fm7']]);
+  assert.equal(whereOf(['I', 'ii']), 'ii+I');
+  assert.equal(whereOf(['V', 'I', 'ii']), 'all');
+  assert.deepEqual(normRule({ t: 'tri', d: 'V', w: 'I+V' }), { t: 'tri', dir: null, d: 'V', w: 'V+I' });
+  assert.equal(whereName('ii+V'), 'ii + V');
 });
