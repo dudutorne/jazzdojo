@@ -136,10 +136,33 @@ html:not(.substi) .stage .subtools{display:none}
   background-repeat:no-repeat;background-position:right 9px center;background-size:10px 7px}
 .subform select:focus,.subform select:focus-visible{outline:none;border-color:var(--line)}
 .subform input{padding:0 10px}
+.subform label.where{overflow:visible}
+.msel{position:relative;width:100%;min-width:0}
+.mselbtn{background:var(--bg);border:1px solid var(--line);width:100%;height:40px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 9px 0 10px;border-radius:9px;
+  font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;cursor:pointer}
+.mselbtn .mselv{overflow:hidden;text-overflow:ellipsis}
+.mselbtn svg{flex:none;width:10px;height:7px;fill:none;stroke:#948a79;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.msel.open .mselbtn svg{transform:rotate(180deg)}
+.msellist{position:absolute;z-index:40;bottom:calc(100% + 4px);left:0;min-width:100%;display:flex;flex-direction:column;padding:4px;gap:2px;
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.msellist button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:7px 10px 7px 8px;border-radius:7px;font-size:15px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.msellist button::before{content:"";width:16px;height:16px;flex:none;border-radius:4px;border:1.5px solid var(--line);box-sizing:border-box}
+.msellist button[aria-checked="true"]{background:color-mix(in srgb, var(--accent) 12%, transparent);font-weight:600}
+.msellist button[aria-checked="true"]::before{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--accent)}
+.msellist button:hover{background:color-mix(in srgb, var(--ink) 6%, transparent)}
+.msellist button:focus-visible{outline:2px solid var(--accent)}
 .subform .addbtn{flex:none;height:40px;padding:0 13px;font-size:15px;border-radius:9px}
 .sublist{display:flex;flex-direction:column;gap:6px}
 .subitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;background:var(--bg)}
 .subitem .t{flex:1;font-weight:400}
+.subitem button.t{all:unset;flex:1;cursor:pointer;border-radius:6px;padding:2px 4px;margin:-2px -4px}
+.subitem:has(button.t){cursor:pointer;transition:background .15s,border-color .15s}
+.subitem:has(button.t):hover{background:color-mix(in srgb, var(--accent) 10%, var(--bg));border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
+.subitem button.t:focus-visible{outline:2px solid var(--accent)}
+.subitem.editing{flex-direction:column;align-items:stretch;gap:10px;border-color:var(--accent);padding:10px}
+.subitem.editing .subform{flex-wrap:wrap}
+.subeditbtns{display:flex;justify-content:flex-end;gap:8px}
+.subeditbtns button{height:36px;padding:0 14px}
 .subitem .t b{font-weight:700}
 .subitem .t small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .subitem .ex{color:var(--accent);font-weight:700;white-space:nowrap}
@@ -187,6 +210,10 @@ html:not(.substi) .stage .subtools{display:none}
 .libtabs{display:grid;grid-template-columns:1fr 1fr}
 .libpane{display:flex;flex-direction:column;gap:14px}
 .exlist{display:flex;flex-direction:column;gap:8px}
+#setSheet .sheethead #setImport{margin-left:auto;margin-right:8px}
+#setSheet .sheet.dropping{outline:2px dashed var(--accent);outline-offset:-8px}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.score.subs .cell .subs.sub2{left:50%;white-space:nowrap}
 .excard{display:grid;grid-template-columns:6px 1fr auto;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .excard.cur{border-color:var(--accent)}
 .excard .stripe{background:var(--line)}
@@ -452,24 +479,39 @@ html:not(.loopoff) .reps{opacity:.45}
 .small-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--muted);font-size:13px;font-weight:600}
 .small-btn.danger{border-color:var(--accent);color:var(--accent)}
 @media(max-width:520px){.row.subhead{flex-wrap:wrap}.row.subhead .lbl{flex:1 0 100%}}
-/* phones and tablets, substi mode: the options slide in from the right over the chart, and a tab on the edge shows or hides them */
+/* (phones) language, theme and the bug form go into one «⋯» menu */
+.morewrap{position:relative;display:none}
+.moremenu{z-index:60;min-width:210px}
+.moremenu button{white-space:nowrap}
+.moremenu .sep{height:1px;background:var(--line);margin:4px 6px}
+.moremenu .mlbl{font-size:12px;color:var(--muted);font-weight:600;padding:6px 12px 2px}
+@media (max-width:560px){ .morewrap{display:block} #bugBtn,.langwrap,#themeBtn{display:none!important} }
+/* (touch screens) no key hints */
+@media (hover:none) and (pointer:coarse){ .helpbtn kbd{display:none} }
+/* the help button asks to be tapped the first time you open each mode */
+@keyframes nudge{0%,100%{transform:none}15%{transform:rotate(-12deg) scale(1.08)}30%{transform:rotate(10deg) scale(1.08)}45%{transform:rotate(-8deg) scale(1.05)}60%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
+#howBtn.nudge{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);animation:nudge 1s ease-in-out .6s 3}
+@media (prefers-reduced-motion: reduce){ #howBtn.nudge{animation:none} }
+.reps output{min-width:52px}
+/* phones and tablets: the options slide in from the right over the page, and a tab on the edge shows or hides them */
 .optstab{display:none}
 @media (max-width:919px){
-  html.substi .panel{position:fixed;z-index:30;top:calc(var(--toph, 0px) + 8px);bottom:calc(var(--transh, 150px) + 8px);right:0;width:min(86vw,380px);
+  html .panel{position:fixed;z-index:30;top:calc(var(--toph, 0px) + 8px);bottom:calc(var(--transh, 150px) + 8px);right:0;width:min(86vw,380px);
     overflow:auto;overscroll-behavior:contain;border-right:0;border-radius:18px 0 0 18px;box-shadow:-10px 0 30px rgba(0,0,0,.18);
     transform:translateX(105%);visibility:hidden;transition:transform .28s ease,visibility 0s linear .28s}
-  html.substi.optsopen .panel{transform:none;visibility:visible;transition:transform .28s ease}
-  html.substi .panel .tabs{--tabtop:0px}
-  html.substi .panel .subform{flex-wrap:wrap}
-  html.substi .panel .subform > button{flex:1 0 100%;height:40px}
-  html.substi .optstab{display:flex;align-items:center;justify-content:center;position:fixed;z-index:31;right:0;top:calc(var(--toph, 0px) + (100vh - var(--toph, 0px) - var(--transh, 150px)) / 2);
+  html.optsopen .panel{transform:none;visibility:visible;transition:transform .28s ease}
+  html .panel .tabs{--tabtop:0px}
+  html .panel .strtools{top:calc(var(--tabsh, 52px) + 6px)}
+  html .panel .subform{flex-wrap:wrap}
+  html .panel .subform > button{flex:1 0 100%;height:40px}
+  html .optstab{display:flex;align-items:center;justify-content:center;position:fixed;z-index:31;right:0;top:calc(var(--toph, 0px) + (100vh - var(--toph, 0px) - var(--transh, 150px)) / 2);
     transform:translateY(-50%);width:34px;height:64px;padding:0;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;
     background:var(--surface);color:var(--accent);box-shadow:-4px 0 14px rgba(0,0,0,.12);cursor:pointer;transition:right .28s ease}
-  html.substi.optsopen .optstab{right:min(86vw,380px)}
+  html.optsopen .optstab{right:min(86vw,380px)}
   .optstab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .28s ease}
-  html.substi.optsopen .optstab svg{transform:rotate(180deg)}
+  html.optsopen .optstab svg{transform:rotate(180deg)}
 }
-@media (max-width:919px) and (prefers-reduced-motion: reduce){ html.substi .panel,html.substi .optstab,.optstab svg{transition:none} }
+@media (max-width:919px) and (prefers-reduced-motion: reduce){ .panel,.optstab,.optstab svg{transition:none} }
 .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 18px;font-weight:700}
 .secondary{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-weight:600}
 .msg{font-size:14px;padding:9px 12px;border-radius:8px;background:var(--surface-2)}
@@ -493,6 +535,8 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   <button class="pill howbtn" id="howBtn" aria-label="Com funciona?" title="Com funciona?"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .9-1 1.6v.4"/><path d="M12 16.9v.2"/></svg></button>
   <div class="langwrap"><button class="pill round" id="langBtn" aria-label="Canvia l'idioma" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M5.5 5c.8 3.3 3 6 6.5 7.5M10.5 5c-.8 3.6-3.4 6.8-7.5 8.5M12.5 21l4.5-10 4.5 10M14 17.5h6"/></svg></button>
     <div class="langmenu" id="langMenu" role="menu" hidden></div></div>
+  <div class="morewrap"><button class="pill round" id="moreBtn" aria-label="Més opcions" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
+    <div class="langmenu moremenu" id="moreMenu" role="menu" hidden></div></div>
   <button class="pill round" id="themeBtn" aria-label="Canvia el tema"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </header>
 
@@ -505,7 +549,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     <button class="setsbtn" id="setsBtn" title="Sets de substitucions"><span id="setsLbl">Sense set</span></button>
     <div class="stagehead"><div class="eyebrow" id="stageLbl"></div><div class="row"><span class="countin" id="countLbl"></span><span class="flash" id="chordFlash">Canvi d'acord</span></div></div>
     <div class="rows" id="rows" aria-live="polite"></div>
-    <div class="subtools"><button class="pill" id="subHideBtn" aria-pressed="false" aria-label="Amaga les substitucions" title="Amaga les substitucions"><svg class="ico" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4 20 20 4"/></svg></button><button class="pill" id="subEditBtn" aria-pressed="false" aria-label="Edita els acords" title="Edita els acords"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+    <div class="subtools"><button class="pill" id="subHideBtn" aria-pressed="false" aria-label="Amaga les substitucions (tecla A)" title="Amaga les substitucions (tecla A)"><svg class="ico" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4 20 20 4"/></svg></button><button class="pill" id="subEditBtn" aria-pressed="false" aria-label="Edita els acords (tecla E)" title="Edita els acords (tecla E)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
     <div class="subwrap" id="subWrap"><div class="score subs" id="subGrid"></div></div>
     <div id="progress" class="progress" aria-hidden="true"></div>
     <div class="stagebtns">
@@ -561,9 +605,9 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
       <div class="field"><div class="lbl">Afegeix una substitució</div><p class="hint subhint">També pots escriure manualment la substitució si cliques el botó d'editar <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> i selecciones l'acord.</p>
         <div class="seg" id="subKind"><button data-v="rel">Relatiu</button><button data-v="do">Do mòbil</button></div>
         <div class="subform" id="subRelBox"><label><span>Substitució</span><select id="subType"></select></label><label id="subDirBox"><span>Direcció</span><select id="subDir"></select></label>
-          <label class="narrow deg"><span>De quin acord</span><select id="subDeg"></select></label><label class="narrow"><span>On apareix</span><select id="subWhere"></select></label><button class="primary addbtn" id="subAdd">Afegeix</button></div>
+          <label class="narrow deg"><span>De quin acord</span><select id="subDeg"></select></label><label class="narrow where"><span>On apareix</span><div class="msel" id="subWhere"></div></label><button class="primary addbtn" id="subAdd">Afegeix</button></div>
         <div class="subform" id="subDoBox" hidden><label class="wide"><span>Acord en Do</span><input type="text" id="subDoIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="p. ex. Fm7"></label>
-          <label class="narrow"><span>On apareix</span><select id="subDoWhere"></select></label><button class="primary addbtn" id="subDoAdd">Afegeix</button></div></div>
+          <label class="narrow where"><span>On apareix</span><div class="msel" id="subDoWhere"></div></label><button class="primary addbtn" id="subDoAdd">Afegeix</button></div></div>
       <div class="field"><div class="row subhead"><div class="lbl grow">Substitucions actives</div><button class="small-btn" id="subRandom" translate="no">Random</button><button class="small-btn" id="subSave">Desa el set</button><button class="small-btn" id="subClear">Esborra-les totes</button></div>
         <div class="row" id="subSaveRow" hidden><input type="text" id="subSetName" class="grow" placeholder="Nom del set" maxlength="40" aria-label="Nom del set"><button class="primary addbtn" id="subSetOk">Desa</button></div>
         <div class="sublist" id="subList"></div></div>
@@ -572,10 +616,12 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
         <div class="field" id="subLapOpts" hidden>
           <div class="row"><span class="hint grow">Canvia cada</span><div class="stepper"><button id="subEveryMinus" aria-label="Menys">−</button><output id="subEveryOut">1</output><button id="subEveryPlus" aria-label="Més">+</button></div><span class="hint" id="subEveryLbl">volta</span></div>
           <label class="chicken"><input type="checkbox" id="subAheadChk"> Mostra la següent un compàs abans</label></div>
+        <label class="chicken"><input type="checkbox" id="subTwoChk"> Dues substitucions per compàs</label>
         <div class="seg solo-seg"><button id="soloBtn" aria-pressed="false" translate="no">Let me solo</button></div></div>
     </div>
 
     <div class="pane" id="pane-so" hidden>
+      <div class="field" id="meterField" hidden><div class="lbl">Compàs</div><div class="row" id="meterHome"></div></div>
       <div class="field"><div class="seg" id="styleSeg" aria-label="Estil"><button data-v="swing">Swing</button><button data-v="bossa">Bossa</button><button data-v="even">Pop</button><button data-v="ballad">Balada</button></div></div>
       <div class="field"><div class="seg" id="harmSeg" aria-label="Harmonia"><button data-v="piano">Piano</button><button data-v="rhodes">Rhodes</button><button data-v="guitar">Guitarra</button></div></div>
       <div class="field"><div class="lbl">Mesclador</div><div class="field" id="mixer"></div></div>
@@ -588,7 +634,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
 
     <div class="pane" id="pane-str" hidden>
       <div class="strtools"><button class="pill round bigbtn" id="bigBtn" aria-label="Partitura gran" title="Partitura gran"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-        <button class="pill round bigbtn" id="editBtn" aria-label="Edita els acords" title="Edita els acords"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+        <button class="pill round bigbtn" id="editBtn" aria-label="Edita els acords (tecla E)" title="Edita els acords (tecla E)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
       <div class="score" id="grid"></div>
     </div>
   </aside>
@@ -676,13 +722,14 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     </div>
     </div>
     <div class="about"><p>Creada per Edu Torné · Llicència <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p>
-    <p>Sons: contrabaix de D. Smolken (CC0); piano Salamander Grand Piano d'Alexander Holm (CC BY 3.0); Rhodes i vibràfon de MusyngKite, guitarres i baix elèctric de FatBoy (CC BY-SA 3.0, gleitz/midi-js-soundfonts); bateria Virtuosity Drums (CC0). Tipografies Saira i Fira Sans (OFL).</p></div>
+    <p>Sons: contrabaix de D. Smolken (CC0); piano Salamander Grand Piano d'Alexander Holm (CC BY 3.0); Rhodes i vibràfon de MusyngKite, guitarres i baix elèctric de FatBoy (CC BY-SA 3.0, gleitz/midi-js-soundfonts); guitarra del solo Karoryfer Emilyguitar (CC0); bateria Virtuosity Drums (CC0). Tipografies Saira i Fira Sans (OFL).</p></div>
   </div>
 </div>
 
 <div class="scrim" id="setSheet" hidden>
   <div class="sheet narrowsheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-    <div class="sheethead"><h2 id="setTitle">Sets de substitucions</h2><button class="secondary" id="setClose">Tanca</button></div>
+    <div class="sheethead"><h2 id="setTitle">Sets de substitucions</h2><button class="secondary" id="setImport">Importa</button><button class="secondary" id="setClose">Tanca</button></div>
+    <div class="row" id="setImportRow" hidden><input type="text" id="setImportIn" class="grow" placeholder="Enganxa l'enllaç del set" aria-label="Enllaç del set"><label class="secondary filebtn" title="Tria un fitxer">Fitxer<input type="file" id="setImportFile" accept=".json,application/json,text/plain" hidden></label><button class="primary" id="setImportOk">Importa</button></div>
     <div class="row"><input type="text" id="setNameNew" class="grow" placeholder="Nom per a les substitucions d'ara" maxlength="40" aria-label="Nom del set"><button class="primary" id="setNameOk">Desa</button></div>
     <div class="exlist" id="setList"></div>
   </div>
@@ -709,7 +756,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
         <li>A Arpegis tries quins graus surten i quan canvien. A Mix, l'estil, els instruments, el volum i el compte d'entrada.</li>
         <li>A Acords tens la partitura: toca un acord i el botó ▶ que hi apareix per començar des d'allà, o mantén-lo premut i arrossega per fer un bucle.</li>
       </ol>
-      <p class="howkeys">Tecles: espai per tocar o fer pausa, A per mostrar l'acord, Esc per aturar, fletxes amunt i avall per canviar el tempo.</p>
+      <p class="howkeys">Tecles: espai per tocar o fer pausa, A per mostrar l'acord, E per editar els acords, Esc per aturar (i treure el bucle), fletxes amunt i avall per canviar el tempo.</p>
     </div>
     <div class="howsub">
       <p class="howlead">El mode substitucions serveix per aprendre a substituir acords dins dels ii–V–I. La partitura mostra cada acord i, a sota en daurat, la substitució que has de tocar.</p>
@@ -720,7 +767,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
         <li>Prem ▶ i toca les substitucions sobre la banda, que fa els acords originals. Amb «Let me solo» una guitarra improvisa un solo que hi passa per sobre.</li>
         <li>Amb el llapis pots canviar els acords o escriure tu mateix la substitució d'un acord. L'ull les amaga. Al mòbil, les opcions surten per la dreta amb la pestanya ‹.</li>
       </ol>
-      <p class="howkeys">A l'ordinador: espai per tocar o fer pausa, Esc per aturar, fletxes amunt i avall per canviar el tempo. Si edites a mà, Ctrl+Z (⌘Z al Mac) desfà l'últim canvi i Ctrl+Maj+Z (⌘⇧Z) el refà.</p>
+      <p class="howkeys">A l'ordinador: espai per tocar o fer pausa, A per amagar o mostrar les substitucions, E per editar, Esc per aturar (i treure el bucle), fletxes amunt i avall per canviar el tempo. Si edites a mà, Ctrl+Z (⌘Z al Mac) desfà l'últim canvi i Ctrl+Maj+Z (⌘⇧Z) el refà.</p>
     </div>
   </div>
 </div>

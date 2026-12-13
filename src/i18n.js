@@ -49,8 +49,8 @@ const EN = {
     'In Arpeggios you choose which degrees appear and when they change. In Mix, the style, instruments, volume and count-in.',
   'A Acords tens la partitura: toca un acord i el botó ▶ que hi apareix per començar des d\'allà, o mantén-lo premut i arrossega per fer un bucle.':
     'Chords shows the chart: tap a chord and the ▶ button that appears to start from there, or press and hold it and drag to make a loop.',
-  'Tecles: espai per tocar o fer pausa, A per mostrar l\'acord, Esc per aturar, fletxes amunt i avall per canviar el tempo.':
-    'Keys: space to play or pause, A to show the chord, Esc to stop, up and down arrows to change the tempo.',
+  'Tecles: espai per tocar o fer pausa, A per mostrar l\'acord, E per editar els acords, Esc per aturar (i treure el bucle), fletxes amunt i avall per canviar el tempo.':
+    'Keys: space to play or pause, A to show the chord, E to edit the chords, Esc to stop (and clear the loop), up and down arrows to change the tempo.',
   'Cicle de quartes · tots els acords de 9 i ♭9': 'Cycle of fourths · all the 9 and ♭9 chords',
   // top bar, stage
   'Exercicis': 'Exercises', 'Canvia el tema': 'Change theme', 'Canvia d\'exercici': 'Change exercise',
@@ -152,7 +152,7 @@ const EN = {
   // substitutions mode
   'digitacions': 'fingerings', 'substitucions': 'substitutions', 'Mode substitucions': 'Substitutions mode',
   'Digitacions / Substitucions': 'Fingerings / Substitutions', 'Substitucions': 'Substitutions',
-  'Sets de substitucions': 'Substitution sets', 'Sense set': 'No set', 'Amaga les substitucions': 'Hide the substitutions',
+  'Sets de substitucions': 'Substitution sets', 'Sense set': 'No set', 'Amaga les substitucions': 'Hide the substitutions', 'Amaga les substitucions (tecla A)': 'Hide the substitutions (A key)', 'Mostra les substitucions (tecla A)': 'Show the substitutions (A key)',
   'Afegeix una substitució': 'Add a substitution',
   'També pots escriure manualment la substitució si cliques el botó d\'editar': 'You can also type a substitution yourself: tap the edit button',
   'i selecciones l\'acord.': 'and pick the chord.',
@@ -160,7 +160,7 @@ const EN = {
   'Direcció': 'Direction', 'Totes': 'All', 'Tots': 'All', 'De quin acord': 'From which chord', 'On apareix': 'Where it appears',
   'Afegeix': 'Add', 'Acord en Do': 'Chord in C', 'Substitucions actives': 'Active substitutions', 'Random': 'Random',
   'Desa el set': 'Save set', 'Esborra-les totes': 'Clear all', 'Segur? Toca un altre cop': 'Sure? Tap again',
-  'Nom del set': 'Set name', 'Treu': 'Remove', 'del': 'from', 'al': 'on', 'a': 'on', 'tots': 'all', 'en Do a': 'in C on', 'igual': 'same',
+  'Nom del set': 'Set name', 'Treu': 'Remove', 'del': 'from', 'al': 'on', 'a': 'on', 'tots': 'all', 'en Do a': 'in C on', 'en Do al': 'in C on', 'igual': 'same',
   'Encara no n\'hi ha cap. Tria-la a dalt i prem «Afegeix».': 'None yet. Choose one above and press “Add”.',
   'A cada to i a cada volta del bucle': 'In each key and each lap of the loop', 'La mateixa': 'The same',
   'Diferent a cada to': 'Different in each key', 'Diferent a cada volta': 'Different each lap',
@@ -174,7 +174,9 @@ const EN = {
   'Toca la paperera un altre cop per esborrar el set.': 'Tap the bin again to delete the set.',
   'No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.': 'I don\'t recognise this chord. Write it in C, for example Fm7 or D♭7.',
   'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Refet.': 'Redone.',
-  'cap': 'none',
+  'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
+  'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
+  'Això no sembla un set de JazzDojo.': 'That doesn\'t look like a JazzDojo set.', 'Enllaç copiat. Qui l\'obri tindrà el set.': 'Link copied. Whoever opens it gets the set.', 'Tema clar': 'Light theme', 'Tema fosc': 'Dark theme', 'Toca per canviar-la': 'Tap to change it', 'Edita els acords (tecla E)': 'Edit the chords (E key)',
   // how it works, substitutions mode
   'El mode substitucions serveix per aprendre a substituir acords dins dels ii–V–I. La partitura mostra cada acord i, a sota en daurat, la substitució que has de tocar.':
     'The substitutions mode is for learning to substitute chords in ii–V–I progressions. The chart shows each chord and, under it in gold, the substitution to play.',
@@ -188,8 +190,8 @@ const EN = {
     'Press ▶ and play the substitutions over the band, which plays the original chords. With “Let me solo” a guitar improvises a solo through them.',
   'Amb el llapis pots canviar els acords o escriure tu mateix la substitució d\'un acord. L\'ull les amaga. Al mòbil, les opcions surten per la dreta amb la pestanya ‹.':
     'With the pencil you can change the chords or type the substitution for a chord yourself. The eye hides them. On a phone, the options slide in from the right with the ‹ tab.',
-  'A l\'ordinador: espai per tocar o fer pausa, Esc per aturar, fletxes amunt i avall per canviar el tempo. Si edites a mà, Ctrl+Z (⌘Z al Mac) desfà l\'últim canvi i Ctrl+Maj+Z (⌘⇧Z) el refà.':
-    'On a computer: space to play or pause, Esc to stop, up and down arrows to change the tempo. If you edit by hand, Ctrl+Z (⌘Z on a Mac) undoes the last change and Ctrl+Shift+Z (⌘⇧Z) redoes it.',
+  'A l\'ordinador: espai per tocar o fer pausa, A per amagar o mostrar les substitucions, E per editar, Esc per aturar (i treure el bucle), fletxes amunt i avall per canviar el tempo. Si edites a mà, Ctrl+Z (⌘Z al Mac) desfà l\'últim canvi i Ctrl+Maj+Z (⌘⇧Z) el refà.':
+    'On a computer: space to play or pause, A to hide or show the substitutions, E to edit, Esc to stop (and clear the loop), up and down arrows to change the tempo. If you edit by hand, Ctrl+Z (⌘Z on a Mac) undoes the last change and Ctrl+Shift+Z (⌘⇧Z) redoes it.',
 };
 
 // Messages with variable parts (replaced anywhere in a text, so joined messages work too)
@@ -211,7 +213,9 @@ const PATTERNS_EN = [
     'Sounds: double bass by D. Smolken (CC0); Salamander Grand Piano by Alexander Holm (CC BY 3.0); Rhodes and vibraphone from MusyngKite, guitars and electric bass from FatBoy'],
   [/bateria Virtuosity Drums/g, 'drums Virtuosity Drums'], [/Tipografies Saira i Fira Sans/g, 'Fonts Saira and Fira Sans'],
   // substitutions mode: rule names and sets
-  [/^Set «(.+)» desat\.$/g, 'Set “$1” saved.'], [/^Set «(.+)» carregat\.$/g, 'Set “$1” loaded.'],
+  [/^1 volta$/g, '1 lap'], [/^(\d+) voltes$/g, '$1 laps'],
+  [/guitarra del solo Karoryfer Emilyguitar/g, 'solo guitar Karoryfer Emilyguitar'],
+  [/^Set «(.+)» desat\.$/g, 'Set “$1” saved.'], [/^Set «(.+)» importat\.$/g, 'Set “$1” imported.'], [/^Ja tens el set «(.+)»\.$/g, 'You already have the set “$1”.'], [/^Comparteix «(.+)»$/g, 'Share “$1”'], [/^Set «(.+)» carregat\.$/g, 'Set “$1” loaded.'],
   [/Tritò/g, 'Tritone'], [/ totes\b/g, ' all'], [/\btots\b/g, 'all'], [/(\d)a ([↑↓])/g, '$1th $2'],
 ];
 

@@ -13,11 +13,11 @@ export const SUB_DIRS = [['up', '↑'], ['dn', '↓'], ['all', 'Totes']];
 /** Older saved rules (one id per direction) in today's form. */
 const OLD = { m3up: ['m3', 'up'], m3dn: ['m3', 'dn'], M3up: ['M3', 'up'], M3dn: ['M3', 'dn'], hup: ['st', 'up'], hdn: ['st', 'dn'] };
 export function normRule(r) {
-  if (r.t === 'do') return parseChord(r.chord) ? { t: 'do', chord: r.chord, w: r.w || 'ii' } : null;
+  if (r.t === 'do') return parseChord(r.chord) ? { t: 'do', chord: r.chord, w: whereOf(whereList(r.w || 'ii')) || 'ii' } : null;
   const o = OLD[r.t];
   const t = o ? o[0] : r.t, ty = SUB_TYPES.find(x => x[0] === t);
   if (!ty) return null;
-  return { t, dir: ty[2] ? (o ? o[1] : r.dir || 'up') : null, d: r.d, w: !r.w || r.w === 'iivi' ? r.d : r.w };
+  return { t, dir: ty[2] ? (o ? o[1] : r.dir || 'up') : null, d: r.d, w: !r.w || r.w === 'iivi' ? r.d : whereOf(whereList(r.w)) || r.d };
 }
 /** Semitones up of a rule's substitutes. */
 export function ruleShifts(r) {
@@ -30,7 +30,7 @@ const DEG_IN_C = { ii: 2, V: 7, I: 0 };
 /** A "do mòbil" rule said the relative way: Fm7 under the ii (in C) is "3m ↑" of the ii. */
 export function doAsInterval(r) {
   const c = parseChord(r.chord);
-  if (!c || r.w === 'all') return null;
+  if (!c || r.w === 'all' || whereList(r.w).length !== 1) return null;
   return INTERVALS[(c.root - DEG_IN_C[r.w] + 12) % 12];
 }
 /** A rule's short name: 3m ↑, 3M totes, Tritò, half up… */
@@ -54,6 +54,15 @@ export function randomRules(rand = Math.random) {
 }
 /** Where a substitution is written: under the ii, the V or the I of the same ii–V–I, or under all three. */
 export const SUB_WHERE = [['ii', 'ii'], ['V', 'V'], ['I', 'I'], ['all', 'Tots']];
+/** Where a rule writes its substitute: one degree ('V'), several ('ii+V') or all of them ('all'). */
+export const whereList = w => (w === 'all' ? [...SUB_DEGREES] : String(w || '').split('+').filter(d => SUB_DEGREES.includes(d)));
+/** A list of degrees as a rule's `w`: in ii–V–I order, 'all' when it is the three. */
+export function whereOf(list) {
+  const l = SUB_DEGREES.filter(d => list.includes(d));
+  return l.length === SUB_DEGREES.length ? 'all' : l.join('+');
+}
+/** How a rule's `w` is shown: V, ii + V, Tots. */
+export const whereName = w => (w === 'all' ? 'Tots' : whereList(w).join(' + '));
 
 const isII = c => c && (c.hdim || (c.minor && !c.maj7 && !c.six && /\d/.test(c.q)));
 const isV = c => c && c.dom;
@@ -99,12 +108,12 @@ export function subCandidates(labels, rules) {
         const c = parseChord(r.chord), m = /^([A-G][b#]?)([^/]*)/.exec(r.chord), ch = k => parseChord(labels[at[k]]);
         const tonic = at.I != null ? ch('I').root : at.V != null ? (ch('V').root + 5) % 12 : (ch('ii').root + 10) % 12;
         const s = FLATS[(c.root + tonic) % 12] + m[2];
-        const targets = r.w === 'all' ? Object.values(at) : [at[r.w]];
+        const targets = whereList(r.w).map(k => at[k]);
         for (const i of targets) if (i != null && !out[i].list.includes(s)) out[i].list.push(s);
         continue;
       }
       if (at[r.d] == null) continue;
-      const targets = (r.w || r.d) === 'all' ? Object.values(at) : [at[r.w || r.d]];
+      const targets = whereList(r.w || r.d).map(k => at[k]);
       for (const sh of ruleShifts(r)) {
         const s = substitute(labels[at[r.d]], sh);
         if (s) for (const i of targets) if (i != null && !out[i].list.includes(s)) out[i].list.push(s);

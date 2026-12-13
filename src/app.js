@@ -8,7 +8,7 @@ import { METERS, GROUPINGS, groupsOf, meterGrid, groupLabel } from './meter.js';
 import { AudioEngine } from './audio.js';
 import { getLang, setLang, startI18n, LANGS, LANG_NAMES } from './i18n.js';
 import { Soloist } from './solo.js';
-import { SUB_TYPES, SUB_DIRS, SUB_DEGREES, SUB_WHERE, normRule, ruleShifts, ruleName, doAsInterval, findRoles, substitute, subCandidates, pickSubs, randomRules } from './subs.js';
+import { SUB_TYPES, SUB_DIRS, SUB_DEGREES, SUB_WHERE, normRule, ruleShifts, ruleName, doAsInterval, findRoles, substitute, subCandidates, pickSubs, randomRules, whereList, whereOf, whereName } from './subs.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -387,13 +387,15 @@ function onBeat(b, lapRem = Infinity) {
     let from = b.bi;                                          // beats since the start of the lap, for the bar it is in
     for (let j = ra; j < b.evIdx; j++) from += E[j].beats;
     const subs = currentSubs();
-    const chordOf = (j, written) => (!written && subs[j] && parseChord(subs[j])) || E[j].chord;
+    // the substitute that sounds on beat `bi` of chord j: with two per bar, the second one from the middle of the bar
+    const chordOf = (j, written, bi = 0) => (!written && ((subs.two[j] && bi >= E[j].beats / 2 && parseChord(subs.two[j])) || (subs[j] && parseChord(subs[j])))) || E[j].chord;
     const same = (x, y) => x === y || (!!x && !!y && x.root === y.root && x.q === y.q);
     const lastBar = left <= bpb, nextInLast = left - 1 <= bpb;
     const sameEv = b.bi < E[b.evIdx].beats - 1, nj = sameEv ? b.evIdx : (b.nextEv ? b.nextEv.i : b.evIdx);
-    const chord = chordOf(b.evIdx, lastBar), nextChord = chordOf(nj, nextInLast);
+    const chord = chordOf(b.evIdx, lastBar, b.bi), nextChord = chordOf(nj, nextInLast, sameEv ? b.bi + 1 : 0);
     // how long this chord lasts (a repeated bar is the same chord), and the one that follows it
     let changeIn = E[b.evIdx].beats - b.bi, thenChord = null;
+    if (subs.two[b.evIdx] && !lastBar) { const half = E[b.evIdx].beats / 2; if (b.bi < half) { changeIn = half - b.bi; thenChord = chordOf(b.evIdx, false, half); } }
     for (let j = b.evIdx + 1; j <= rb && !thenChord; j++) { if (same(chordOf(j), chord)) changeIn += E[j].beats; else thenChord = chordOf(j); }
     changeIn = Math.min(changeIn, left - bpb);                // the last bar is another matter
     const notes = soloist.beat({ chord, nextChord, changeNext: !same(nextChord, chord), lastBar, firstOfLast: lastBar && !P.soloLast, beatsLeft: left,
@@ -645,7 +647,8 @@ function renderSoundStatus() {
 const setSeg2 = (id, on) => $(id).setAttribute('aria-pressed', String(!!on));
 function setSeg(id, val) { $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val))); }
 function renderReps() {
-  $('repsOut').textContent = (S.reps || 1) + '×';
+  const n = S.reps || 1;
+  $('repsOut').textContent = n + (n === 1 ? ' volta' : ' voltes');
   document.documentElement.classList.toggle('loopoff', UI.loop === 'off');   // with a loop on, it goes round for ever
 }
 const repsBy = d => { S.reps = Math.max(1, Math.min(99, (S.reps || 1) + d)); saveS(); renderReps(); };
@@ -687,7 +690,7 @@ function chordHTML(label) {
 function scoreHTML(perLine, withSubs = false) {
   const bpb = song.meter.num, E = seq.E;
   const subs = withSubs && !S.subHide ? currentSubs() : null;
-  const subHTML = i => (subs && subs[i] ? `<span class="subs">${chordHTML(subs[i])}</span>` : '');
+  const subHTML = i => (subs && subs[i] ? (subs.two && subs.two[i] ? `<span class="subs">${chordHTML(subs[i])}</span><span class="subs sub2">${chordHTML(subs.two[i])}</span>` : `<span class="subs">${chordHTML(subs[i])}</span>`) : '');
   const total = E[E.length - 1].start + E[E.length - 1].beats;
   const nBars = Math.ceil(total / bpb);
   const bars = Array.from({ length: nBars }, () => []);
@@ -810,7 +813,10 @@ $('playBtn').onclick = play;
    (from the start of the loop if a stretch is looping). Other stops — reaching the end, changing exercise — keep the place. */
 function stopToStart() {
   stop();
-  if (UI.start !== 0 || UI.sel != null) { UI.start = 0; UI.sel = null; savePrefs(); renderGrid(); restAll(); }
+  // stop also takes the loop off: the next ▶ plays the whole exercise from the start
+  const looped = UI.loop !== 'off' || UI.range;
+  if (looped) { UI.loop = 'off'; UI.range = null; renderLoop(); }
+  if (looped || UI.start !== 0 || UI.sel != null) { UI.start = 0; UI.sel = null; savePrefs(); renderGrid(); restAll(); }
   scoreToTop();
 }
 /** Shows the beginning of the chart again (the panel's chart and the big one), where the next ▶ starts. */
@@ -882,6 +888,7 @@ $('modeSw').onclick = () => {
   applyMode(true);
   loadSong(S.mode === 'substi' ? S.subSongId : S.songId);
   showPane(mainPane());
+  nudgeHelp();
 };
 $('brand').addEventListener('animationend', () => $('brand').classList.remove('spin'));
 $('modeLbl').addEventListener('animationend', () => $('modeLbl').classList.remove('swap'));
@@ -903,6 +910,13 @@ function currentSubs() {
     });
   }
   for (const [i, l] of Object.entries(song.subEdits || {})) if (out[i] !== undefined) out[i] = l || null;   // edited by hand
+  // «Dues per compàs»: a second substitute for the second half of the bar, another of the chord's options (a different root)
+  out.two = out.map((a, i) => {
+    if (!S.subTwo || !a) return null;
+    const list = c[i].list, ra = (parseChord(a) || {}).root, k = list.indexOf(a);
+    for (let n = 1; n <= list.length; n++) { const b = list[((k < 0 ? 0 : k) + n) % list.length]; if ((parseChord(b) || {}).root !== ra) return b; }
+    return null;
+  });
   return out;
 }
 function subExample(r) {
@@ -925,16 +939,17 @@ function renderSubPane() {
   fill('subDir', SUB_DIRS, 'up');
   $('subDirBox').hidden = !SUB_TYPES.find(x => x[0] === $('subType').value)[2];   // the tritone has no direction
   fill('subDeg', SUB_DEGREES.map(d => [d, SUB_DEG_NAMES[d]]), 'V');
-  fill('subWhere', SUB_WHERE, $('subDeg').value);
-  fill('subDoWhere', SUB_WHERE, 'ii');
+  if (!$('subWhere').dataset.value) setMsel($('subWhere'), $('subDeg').value);
+  if (!$('subDoWhere').dataset.value) setMsel($('subDoWhere'), 'ii');
   $('subList').innerHTML = S.subRules.length ? S.subRules.map((r, k) => {
     const e = subExample(r);
     let txt;
     if (r.t === 'do') {
       const rel = doAsInterval(r);
-      txt = rel ? `<b>${esc(rel)}</b> del <b>${r.w}</b> al <b>${r.w}</b>` : `<b>${esc(pretty(r.chord))}</b> en Do a <b>tots</b>`;
-    } else txt = `<b>${esc(ruleName(r))}</b> del <b>${SUB_DEG_NAMES[r.d]}</b>` + (r.w === 'all' ? ' a <b>tots</b>' : ` al <b>${SUB_DEG_NAMES[r.w]}</b>`);
-    return `<div class="subitem"><span class="t">${txt}</span>${e ? `<span class="ex">${esc(e)}</span>` : ''}<button class="iconbtn" data-subdel="${k}" aria-label="Treu" title="Treu"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+      txt = rel ? `<b>${esc(rel)}</b> del <b>${r.w}</b> al <b>${r.w}</b>` : `<b>${esc(pretty(r.chord))}</b> en Do ` + (r.w === 'all' ? 'a <b>tots</b>' : `al <b>${whereName(r.w)}</b>`);
+    } else txt = `<b>${esc(ruleName(r))}</b> del <b>${SUB_DEG_NAMES[r.d]}</b>` + (r.w === 'all' ? ' a <b>tots</b>' : ` al <b>${whereName(r.w)}</b>`);
+    if (k === UI.subEditK) return subEditForm(r, k);
+    return `<div class="subitem"><button class="t" data-subedit="${k}" title="Toca per canviar-la">${txt}</button>${e ? `<span class="ex">${esc(e)}</span>` : ''}<button class="iconbtn" data-subdel="${k}" aria-label="Treu" title="Treu"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
   }).join('') : '<div class="exempty">Encara no n\'hi ha cap. Tria-la a dalt i prem «Afegeix».</div>';
   $('subClear').hidden = $('subSave').hidden = !S.subRules.length;
   $('setsLbl').textContent = S.subSetName || 'Sense set';
@@ -945,13 +960,14 @@ function renderSubPane() {
   $('subEveryOut').textContent = S.subEvery;
   $('subEveryLbl').textContent = S.subEvery === 1 ? 'volta' : 'voltes';
   $('subAheadChk').checked = !!S.subAhead;
+  $('subTwoChk').checked = !!S.subTwo;
 }
 $('subKind').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; S.subKind = v; saveS(); renderSubPane(); };
-const subsChanged = (keepName = false) => { if (!keepName) S.subSetName = ''; saveS(); renderSubPane(); renderGrid(); };
+const subsChanged = (keepName = false) => { UI.subEditK = null; if (!keepName) S.subSetName = ''; saveS(); renderSubPane(); renderGrid(); };
 $('subDoAdd').onclick = () => {
   const v = $('subDoIn').value.trim().replace(/^[a-g]/, c => c.toUpperCase()).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/Δ/g, '^').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/−/g, '-').replace(/\s+/g, '');
   if (!parseChord(v)) { toast('No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.', true); $('subDoIn').focus(); return; }
-  const r = { t: 'do', chord: v, w: $('subDoWhere').value };
+  const r = { t: 'do', chord: v, w: $('subDoWhere').dataset.value };
   if (!S.subRules.some(x => x.t === 'do' && x.chord === r.chord && x.w === r.w)) { snap(); S.subRules.push(r); }
   $('subDoIn').value = ''; subsChanged();
 };
@@ -984,11 +1000,12 @@ function saveSet(name) {
 function renderSets() {
   const sets = S.subSets || [];
   const BIN = '<svg class="ico" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+  const SHARE = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6h14v-6"/></svg>';
   $('setList').innerHTML = sets.length ? sets.map((x, k) => {
     const cur = x.name === S.subSetName;
-    const what = x.rules.map(r => (r.t === 'do' ? (doAsInterval(r) || pretty(r.chord)) : ruleName(r)) + ' ' + (r.t === 'do' ? '' : r.d + '→') + (r.w === 'all' ? 'tots' : r.w)).join(' · ');
+    const what = x.rules.map(r => (r.t === 'do' ? (doAsInterval(r) || pretty(r.chord)) : ruleName(r)) + ' ' + (r.t === 'do' ? '' : r.d + '→') + (r.w === 'all' ? 'tots' : whereName(r.w).replace(/ /g, ''))).join(' · ');
     return `<div class="excard ${cur ? 'cur' : ''}"><span class="stripe"></span><button class="open" data-setload="${k}">${cur ? '<span class="now">Ara fas servir</span>' : ''}<span class="ttl">${esc(x.name)}</span><span class="meta">${esc(what)}</span></button>`
-      + `<span class="acts"><button class="iconbtn" data-setdel="${k}" aria-label="Esborra «${esc(x.name)}»" title="Esborra">${BIN}</button></span></div>`;
+      + `<span class="acts"><button class="iconbtn" data-setshare="${k}" aria-label="Comparteix «${esc(x.name)}»" title="Comparteix">${SHARE}</button><button class="iconbtn" data-setdel="${k}" aria-label="Esborra «${esc(x.name)}»" title="Esborra">${BIN}</button></span></div>`;
   }).join('') : '<div class="exempty">Encara no tens cap set. Posa les substitucions que vulguis, escriu un nom a dalt i prem «Desa».</div>';
 }
 $('setsBtn').onclick = () => { renderSets(); $('setSheet').hidden = false; };
@@ -1001,7 +1018,57 @@ $('setNameOk').onclick = () => {
   $('setNameNew').value = ''; saveSet(name);
 };
 $('setNameNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('setNameOk').click(); } };
+/* Sharing a set: a link to the app that carries it (name and rules). Whoever opens it gets the set added to theirs;
+   the link (or a .json file) can also be pasted, chosen or dropped in the sets sheet. */
+const SHARE_BASE = 'https://dudutorne.github.io/jazzdojo/';
+const b64e = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = str => decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/'))));
+const setLink = x => SHARE_BASE + '#set=' + b64e(JSON.stringify({ n: x.name, r: x.rules }));
+/** A set read from a link, a link's #set= part or a .json file's text; null when it isn't one. */
+function readSet(text) {
+  try {
+    text = String(text).trim();
+    const m = /#set=([A-Za-z0-9_-]+)/.exec(text);
+    const o = JSON.parse(m ? b64d(m[1]) : text);
+    const name = String(o.n || o.name || '').trim().slice(0, 40), rules = (o.r || o.rules || []).map(normRule).filter(Boolean);
+    return name && rules.length ? { name: capFirst(name), rules } : null;
+  } catch (e) { return null; }
+}
+function importSet(x) {
+  if (!x) { toast('Això no sembla un set de JazzDojo.', true); return false; }
+  const sets = S.subSets || (S.subSets = []);
+  const same = sets.find(y => y.name === x.name);
+  if (same && JSON.stringify(same.rules) === JSON.stringify(x.rules)) { toast(`Ja tens el set «${x.name}».`); return true; }
+  let name = x.name;
+  for (let k = 2; sets.some(y => y.name === name); k++) name = `${x.name} (${k})`;
+  sets.push({ name, rules: x.rules }); saveS(); renderSets(); toast(`Set «${name}» importat.`);
+  return true;
+}
+async function shareSet(x) {
+  const url = setLink(x);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: `JazzDojo · ${x.name}`, text: `Set de substitucions «${x.name}»`, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Enllaç copiat. Qui l\'obri tindrà el set.'); }
+  catch (e) { window.prompt('Copia aquest enllaç:', url); }
+}
+$('setImport').onclick = () => { $('setImportRow').hidden = !$('setImportRow').hidden; if (!$('setImportRow').hidden) $('setImportIn').focus(); };
+$('setImportOk').onclick = () => { if (importSet(readSet($('setImportIn').value))) { $('setImportIn').value = ''; $('setImportRow').hidden = true; } };
+$('setImportIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('setImportOk').click(); } };
+$('setImportFile').onchange = async e => { const f = e.target.files[0]; if (f) importSet(readSet(await f.text())); e.target.value = ''; };
+{
+  const sheet = document.querySelector('#setSheet .sheet');
+  sheet.addEventListener('dragover', e => { e.preventDefault(); sheet.classList.add('dropping'); });
+  sheet.addEventListener('dragleave', e => { if (!sheet.contains(e.relatedTarget)) sheet.classList.remove('dropping'); });
+  sheet.addEventListener('drop', async e => {
+    e.preventDefault(); sheet.classList.remove('dropping');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    importSet(readSet(f ? await f.text() : e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain')));
+  });
+}
 $('setList').onclick = e => {
+  const sh = e.target.closest('[data-setshare]');
+  if (sh) { shareSet(S.subSets[+sh.dataset.setshare]); return; }
   const l = e.target.closest('[data-setload]'), d = e.target.closest('[data-setdel]');
   if (l) {
     snap(); const x = S.subSets[+l.dataset.setload]; S.subRules = x.rules.map(normRule).filter(Boolean); S.subSetName = x.name;
@@ -1016,8 +1083,7 @@ $('setList').onclick = e => {
 };
 $('subType').onchange = renderSubPane;
 $('subDir').onchange = renderSubPane;
-$('subDeg').onchange = () => { $('subWhere').value = $('subDeg').value; renderSubPane(); };
-$('subWhere').onchange = renderSubPane;
+$('subDeg').onchange = () => { setMsel($('subWhere'), $('subDeg').value); renderSubPane(); };
 /* Undo (⌘Z / Ctrl+Z): the chords, the substitutes edited by hand and the substitution rules, as they were before each change. */
 const undoStack = [], redoStack = [];
 const stateNow = () => JSON.stringify({ id: song.id, events: song.events, subEdits: song.subEdits || null, subRoleEdits: song.subRoleEdits || null, rules: S.subRules, setName: S.subSetName || '' });
@@ -1057,12 +1123,96 @@ document.addEventListener('keydown', e => {
 });
 $('subAdd').onclick = () => {
   const t = $('subType').value, ty = SUB_TYPES.find(x => x[0] === t);
-  const r = { t, dir: ty[2] ? $('subDir').value : null, d: $('subDeg').value, w: $('subWhere').value };
+  const r = { t, dir: ty[2] ? $('subDir').value : null, d: $('subDeg').value, w: $('subWhere').dataset.value };
   if (!S.subRules.some(x => x.t === r.t && x.dir === r.dir && x.d === r.d && x.w === r.w)) { snap(); S.subRules.push(r); S.subSetName = ''; saveS(); }
   renderSubPane(); renderGrid();
 };
+/* «On apareix»: a menu with the three chords of the ii–V–I, each ticked on its own (one, two or all three). It stays
+   open while you tick; «Afegeix» (or a tap outside) closes it. */
+const MSEL_ARROW = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
+const mselName = w => whereList(w).join(' + ');
+function mselInner(w) {
+  const on = whereList(w);
+  return `<button type="button" class="mselbtn" aria-haspopup="true" aria-expanded="false"><span class="mselv">${mselName(w)}</span>${MSEL_ARROW}</button>`
+    + `<div class="msellist" role="menu" hidden>${SUB_DEGREES.map(k => `<button type="button" role="menuitemcheckbox" data-o="${k}" aria-checked="${on.includes(k)}">${SUB_DEG_NAMES[k]}</button>`).join('')}</div>`;
+}
+function setMsel(el, w) { el.dataset.value = w; el.innerHTML = mselInner(w); }
+const mselLabel = (f, w) => `<label class="where"><span>On apareix</span><div class="msel" data-f="${f}" data-value="${w}">${mselInner(w)}</div></label>`;
+function closeMsels(except) {
+  document.querySelectorAll('.msel.open').forEach(m => { if (m !== except) { m.classList.remove('open'); m.querySelector('.msellist').hidden = true; m.querySelector('.mselbtn').setAttribute('aria-expanded', 'false'); } });
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('.msel');
+  closeMsels(m);
+  if (!m) return;
+  e.preventDefault();
+  const list = m.querySelector('.msellist');
+  if (e.target.closest('.mselbtn')) {
+    const open = list.hidden;
+    list.hidden = !open; m.classList.toggle('open', open); m.querySelector('.mselbtn').setAttribute('aria-expanded', String(open));
+    return;
+  }
+  const o = e.target.closest('[data-o]'); if (!o) return;
+  const on = whereList(m.dataset.value), i = on.indexOf(o.dataset.o);
+  if (i >= 0) { if (on.length === 1) return; on.splice(i, 1); } else on.push(o.dataset.o);   // at least one stays ticked
+  const w = whereOf(on);
+  m.dataset.value = w;
+  m.querySelector('.mselv').textContent = mselName(w);
+  m.querySelectorAll('[data-o]').forEach(b => b.setAttribute('aria-checked', String(whereList(w).includes(b.dataset.o))));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.msel.open')) { e.stopPropagation(); closeMsels(); } }, true);
+/* An active substitution, opened to change it by hand: the same menus as «Afegeix» (or the chord in C), filled in. */
+function subEditForm(r, k) {
+  const opt = (list, v) => list.map(([a, n]) => `<option value="${a}" ${a === v ? 'selected' : ''}>${n}</option>`).join('');
+  const sel = (cls, lbl, list, v) => `<label class="${cls}"><span>${lbl}</span><select data-f="${cls}">${opt(list, v)}</select></label>`;
+  const body = r.t === 'do'
+    ? `<label class="wide"><span>Acord en Do</span><input data-f="chord" value="${esc(pretty(r.chord))}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`
+      + mselLabel('where', r.w)
+    : sel('type', 'Substitució', SUB_TYPES.map(x => [x[0], x[1]]), r.t)
+      + (SUB_TYPES.find(x => x[0] === r.t)[2] ? sel('dir', 'Direcció', SUB_DIRS, r.dir || 'up') : '')
+      + sel('deg', 'De quin acord', SUB_DEGREES.map(d => [d, SUB_DEG_NAMES[d]]), r.d)
+      + mselLabel('where', r.w);
+  return `<div class="subitem editing" data-k="${k}"><div class="subform">${body}</div>`
+    + `<div class="subeditbtns"><button class="secondary" data-subcancel>Cancel·la</button><button class="primary" data-subok="${k}">Desa</button></div></div>`;
+}
+/** The rule the open form describes (null if the chord in C can't be read). */
+function readSubEdit(box, old) {
+  const f = n => box.querySelector(`[data-f="${n}"]`);
+  if (old.t === 'do') {
+    const v = f('chord').value.trim().replace(/^[a-g]/, c => c.toUpperCase()).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/Δ/g, '^').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/−/g, '-').replace(/\s+/g, '');
+    return parseChord(v) ? { t: 'do', chord: v, w: f('where').dataset.value } : null;
+  }
+  const t = f('type').value, ty = SUB_TYPES.find(x => x[0] === t);
+  return { t, dir: ty[2] ? (f('dir') ? f('dir').value : 'up') : null, d: f('deg').value, w: f('where').dataset.value };
+}
+$('subList').onchange = e => {
+  // changing the kind of substitution: the direction menu comes or goes (the tritone has none)
+  const box = e.target.closest('.subitem.editing');
+  if (!box || e.target.dataset.f !== 'type') return;
+  const k = +box.dataset.k, r = readSubEdit(box, S.subRules[k]);
+  box.outerHTML = subEditForm(r, k);
+};
+$('subList').onkeydown = e => {
+  const box = e.target.closest('.subitem.editing'); if (!box) return;
+  if (e.key === 'Enter') { e.preventDefault(); box.querySelector('[data-subok]').click(); }
+  if (e.key === 'Escape') { UI.subEditK = null; renderSubPane(); }
+};
 $('subList').onclick = e => {
+  // the whole box opens it (except the cross that removes it)
+  const item = e.target.closest('.subitem:not(.editing)');
+  const ed = e.target.closest('[data-subedit]') || (item && !e.target.closest('[data-subdel]') ? item.querySelector('[data-subedit]') : null);
+  if (ed) { UI.subEditK = +ed.dataset.subedit; renderSubPane(); const f = $('subList').querySelector('.editing select, .editing input'); if (f) f.focus(); return; }
+  if (e.target.closest('[data-subcancel]')) { UI.subEditK = null; renderSubPane(); return; }
+  const ok = e.target.closest('[data-subok]');
+  if (ok) {
+    const k = +ok.dataset.subok, box = ok.closest('.subitem'), r = readSubEdit(box, S.subRules[k]);
+    if (!r) { toast('No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.', true); box.querySelector('[data-f="chord"]').focus(); return; }
+    UI.subEditK = null;
+    if (JSON.stringify(r) !== JSON.stringify(S.subRules[k])) { snap(); S.subRules[k] = r; subsChanged(); } else renderSubPane();
+    return;
+  }
   const b = e.target.closest('[data-subdel]'); if (!b) return;
+  UI.subEditK = null;
   snap(); S.subRules.splice(+b.dataset.subdel, 1); S.subSetName = ''; saveS(); renderSubPane(); renderGrid();
 };
 $('subVary').onclick = e => {
@@ -1075,6 +1225,7 @@ const subEvery = d => { S.subEvery = Math.max(1, Math.min(16, (S.subEvery || 1) 
 $('subEveryMinus').onclick = () => subEvery(-1);
 $('subEveryPlus').onclick = () => subEvery(1);
 $('subAheadChk').onchange = e => { S.subAhead = e.target.checked; saveS(); };
+$('subTwoChk').onchange = e => { S.subTwo = e.target.checked; saveS(); renderGrid(); };
 const segVal = e => e.target.closest('button')?.dataset.v;
 $('srcSeg').onclick = e => { const v = segVal(e); if (!v) return; S.source = v; saveS(); arpsChanged(); renderArpPane(); };
 $('orderSeg').onclick = e => { const v = segVal(e); if (!v) return; S.order = v; saveS(); arpsChanged(); renderArpPane(); };
@@ -1133,7 +1284,9 @@ function setEditMode(on) {
 }
 $('editBtn').onclick = () => setEditMode(!UI.edit);
 $('subEditBtn').onclick = () => setEditMode(!UI.edit);
-$('subHideBtn').onclick = () => { S.subHide = !S.subHide; saveS(); $('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide)); renderGrid(); };
+const subHideTip = () => { const t = S.subHide ? 'Mostra les substitucions (tecla A)' : 'Amaga les substitucions (tecla A)'; $('subHideBtn').title = t; $('subHideBtn').setAttribute('aria-label', t); };
+$('subHideBtn').onclick = () => { S.subHide = !S.subHide; saveS(); $('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide)); subHideTip(); renderGrid(); };
+subHideTip();
 $('soloBtn').onclick = () => { S.solo = !S.solo; saveS(); $('soloBtn').setAttribute('aria-pressed', String(!!S.solo)); renderSoPane(); if (S.solo && audio.ctx) audio.load('jguitar'); };
 $('soloBtn').setAttribute('aria-pressed', String(!!S.solo));
 $('subHideBtn').setAttribute('aria-pressed', String(!!S.subHide));
@@ -1307,8 +1460,9 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || !$('libSheet').hidden || !$('editSheet').hidden) return;
   if (e.code === 'Space') { e.preventDefault(); play(); }
   else if (e.key === 'Escape') stopToStart();
-  else if ((e.key === 'a' || e.key === 'A') && S.mode !== 'substi') toggleHelp();
+  else if (e.key === 'a' || e.key === 'A') { if (S.mode === 'substi') $('subHideBtn').click(); else toggleHelp(); }
   else if (e.key === 'r' || e.key === 'R') restart();
+  else if (e.key === 'e' || e.key === 'E') setEditMode(!UI.edit);
   else if (e.key === 'ArrowUp') { e.preventDefault(); setTempo(tempo() + 1); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); setTempo(tempo() - 1); }
 });
@@ -1363,7 +1517,7 @@ let toastT = 0;
   setB(); window.addEventListener('resize', setB);
   if (window.ResizeObserver) new ResizeObserver(setB).observe(tr);
 }
-/* Phones, substi mode: the options are a drawer on the right. The tab on the edge opens and closes it, and a swipe to
+/* Phones and tablets: the options are a drawer on the right. The tab on the edge opens and closes it, and a swipe to
    the right on it closes it too. */
 {
   const setOpts = open => {
@@ -1378,7 +1532,7 @@ let toastT = 0;
   panel.addEventListener('touchend', e => {
     if (x0 == null) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
-    if (dx > 70 && Math.abs(dy) < dx * 0.6 && document.documentElement.classList.contains('substi')) setOpts(false);
+    if (dx > 70 && Math.abs(dy) < dx * 0.6) setOpts(false);
   }, { passive: true });
 }
 /* Side by side (wide screens), the stage card and the Arpegis panel share one height: the shorter one grows
@@ -1550,7 +1704,7 @@ $('editDup').onclick = () => {
   library.unshift(copy); saveLib(); $('editSheet').hidden = true; renderLib();
 };
 $('editClose').onclick = () => { $('editSheet').hidden = true; };
-$('howBtn').onclick = () => { $('howSheet').hidden = false; };
+$('howBtn').onclick = () => { $('howBtn').classList.remove('nudge'); $('howSheet').hidden = false; };
 $('howClose').onclick = () => { $('howSheet').hidden = true; };
 // "Has trobat un bug?": the description goes out as an e-mail to Edu, with the exercise and the device added at the end
 const BUG_MAIL = 'etorne8@gmail.com';
@@ -1629,8 +1783,53 @@ $('langMenu').onclick = e => {
 document.addEventListener('click', e => { if (!e.target.closest('.langwrap')) langOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') langOpen(false); });
 startI18n(LANG);
+/* Phones: language, theme and the bug form in one «⋯» menu. */
+{
+  const items = () => `<div class="mlbl">Idioma</div>`
+    + LANGS.map(l => `<button role="menuitemradio" data-lang="${l}" lang="${l}" aria-checked="${l === LANG}" translate="no">${LANG_NAMES[l]}</button>`).join('')
+    + `<div class="sep"></div><button role="menuitem" data-act="theme">${effTheme() === 'dark' ? 'Tema clar' : 'Tema fosc'}</button>`
+    + `<button role="menuitem" data-act="bug">Has trobat un bug?</button>`;
+  const moreOpen = open => { if (open) $('moreMenu').innerHTML = items(); $('moreMenu').hidden = !open; $('moreBtn').setAttribute('aria-expanded', String(open)); };
+  $('moreBtn').onclick = e => { e.stopPropagation(); moreOpen($('moreMenu').hidden); };
+  $('moreMenu').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    moreOpen(false);
+    if (b.dataset.lang) { if (b.dataset.lang !== LANG) { setLang(b.dataset.lang); location.reload(); } }
+    else if (b.dataset.act === 'theme') $('themeBtn').click();
+    else if (b.dataset.act === 'bug') $('bugBtn').click();
+  };
+  document.addEventListener('click', e => { if (!e.target.closest('.morewrap')) moreOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') moreOpen(false); });
+}
+/* Phones: the metre and its grouping go to Mix, so the bar at the bottom is just the transport and the tempo. */
+{
+  const mq = window.matchMedia('(max-width: 640px)');
+  const place = () => {
+    const home = mq.matches ? $('meterHome') : document.querySelector('.transport .tempo');
+    if ($('meterSel').parentElement !== home) home.prepend($('meterSel'), $('groupSel'));
+    $('meterField').hidden = !mq.matches;
+  };
+  place();
+  (mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place));
+}
+/* The first time you open each mode, the help button asks to be tapped: it is highlighted and shakes three times. */
+function nudgeHelp() {
+  const seen = S.howSeen || (S.howSeen = {});
+  if (seen[S.mode]) { $('howBtn').classList.remove('nudge'); return; }
+  seen[S.mode] = true; saveS();
+  const b = $('howBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+}
+nudgeHelp();
 // offline mode only for the installed site (not when the page is embedded in another page)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
 }
 window.__jd = { S, P, get seq() { return seq; }, arps, audio, get song() { return song; } };
+// opening a shared link: the set is added, and the sets sheet shows it
+{
+  const m = /#set=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (m) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    if (importSet(readSet(m[0]))) { if (S.mode !== 'substi') $('modeSw').click(); renderSets(); $('setSheet').hidden = false; }
+  }
+}
