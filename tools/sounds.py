@@ -9,6 +9,9 @@
                 https://github.com/sfzinstruments/virtuosity_drums
   vibraphone    MusyngKite soundfont, for listening to the arpeggios (CC BY-SA 3.0)
                 https://github.com/gleitz/midi-js-soundfonts
+  jazz guitar   Karoryfer Emilyguitar: an Epiphone with flatwound strings played by D. Smolken, recorded direct, for the
+                solo of the substitutions mode (CC0)
+                https://github.com/sfzinstruments/karoryfer.emilyguitar
 
 Output: sounds/ (ignored by git) with its own manifest.json. `npm run build` lays it over the samples in public/samples;
 without it the app plays the sounds committed there. Needs git and ffmpeg. Safe to run again: finished work is kept.
@@ -18,7 +21,7 @@ import json, os, re, shutil, subprocess, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.environ.get('SOUNDS_SRC', os.path.join(ROOT, '.cache', 'sounds-src'))
 OUT = os.path.join(ROOT, 'sounds')
-VERSION = 6  # bump to rebuild everything
+VERSION = 9  # bump to rebuild everything
 # loudness of the sounds in public/samples (mean level of the first moments of each note, see level()):
 # the new ones are matched to them so the mixer keeps meaning the same
 OLD_BASS, OLD_PIANO = -7.5, -10.8
@@ -40,6 +43,10 @@ CRASH = ['oh_crash_crash_vl1_rr1', 'oh_crash_crash_vl1_rr2']
 # --- vibraphone: every minor third from F3 to D6 ---
 VIBES = [('F3', 53), ('Ab3', 56), ('B3', 59), ('D4', 62), ('F4', 65), ('Ab4', 68), ('B4', 71), ('D5', 74), ('F5', 77), ('Ab5', 80),
          ('B5', 83), ('D6', 86)]
+# --- jazz guitar: every minor third from A3 to C6; a soft, a normal (two takes) and a hard layer, and the little noise
+#     of the finger damping the string when a note is let go ---
+JGUITAR = [('a3', 57), ('c4', 60), ('eb4', 63), ('gb4', 66), ('a4', 69), ('c5', 72), ('eb5', 75), ('gb5', 78), ('a5', 81), ('c6', 84)]
+JG_TAKES = [('p', 1, 'p1'), ('mf', 1, 'm1'), ('mf', 2, 'm2'), ('f', 1, 'f1')]
 
 REPOS = {
     'bass': ('https://github.com/sfzinstruments/dsmolken.double-bass',
@@ -49,6 +56,8 @@ REPOS = {
     'drums': ('https://github.com/sfzinstruments/virtuosity_drums',
               [f'/Samples/oh/snare/oh_snare_center_vl{v}.flac' for v in SNARE] + [f'/Samples/oh/crash/{c}.flac' for c in CRASH]),
     'vibes': ('https://github.com/gleitz/midi-js-soundfonts', [f'/MusyngKite/vibraphone-mp3/{n}.mp3' for n, _ in VIBES]),
+    'jguitar': ('https://github.com/sfzinstruments/karoryfer.emilyguitar',
+                [f'/notes/{n}_{d}_rr{r}.wav' for n, _ in JGUITAR for d, r, _ in JG_TAKES] + [f'/release/{n}_release_rr1.wav' for n, _ in JGUITAR]),
 }
 
 
@@ -92,12 +101,15 @@ def level(src, window, lowpass, dur, th=-50, cents=0):
     return (vd(chain(window, th, cents) + f',lowpass=f={lowpass}', 'mean_volume'), vd(chain(dur, th, cents), 'max_volume'))
 
 
-def enc(src, dst, dur, gain, fade=0.35, th=-50, cents=0, rate='112k', limit=False):
+def enc(src, dst, dur, gain, fade=0.35, th=-50, cents=0, rate='112k', limit=False, sustain=0):
     """Mono mp3: leading silence removed, tuned by `cents`, cut to `dur` seconds with a fade-out.
     `limit` tames the attack click of a plucked string, the way a bass is always compressed in a mix."""
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     lim = ',alimiter=level_in=1:level_out=1:limit=0.84:attack=2:release=60:level=disabled' if limit else ''
-    af = f'{chain(dur, th, cents)},afade=t=out:st={dur - fade}:d={fade},volume={gain:.2f}dB{lim}'
+    # `sustain` = (rate, most) slows the decay of a note: the gain rises with time (e^(rate·t), at most `most` times),
+    # the way a compressor or a warm amplifier lets a note sing
+    sus = f",volume='min(exp({sustain[0]}*t),{sustain[1]})':eval=frame" if sustain else ''
+    af = f'{chain(dur, th, cents)}{sus},afade=t=out:st={dur - fade}:d={fade},volume={gain:.2f}dB{lim}'
     run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-af', af, '-b:a', rate, dst])
 
 
@@ -153,6 +165,19 @@ def main():
         enc(src, dst, 2.6, target - mean, fade=0.5, rate='96k')
     manifest['vibes'] = {'dir': 'vibes', 'notes': [m for _, m in VIBES], 'layers': [{'id': 'n', 'rr': 1}],
                          'gain': round(10 ** ((OLD_PIANO - target) / 20), 2)}
+
+    d = fetch('jguitar')
+    jobs = [(f'{d}/notes/{name}_{dyn}_rr{rr}.wav', f'{OUT}/jguitar/{midi}{out}.mp3') for name, midi in JGUITAR for dyn, rr, out in JG_TAKES]
+    levels = [level(src, 0.35, 6000, 3.6) for src, _ in jobs]
+    target = min(mean - peak for mean, peak in levels) - 4   # room for the sustain; every note and layer equally loud
+    for (src, dst), (mean, _) in zip(jobs, levels):
+        enc(src, dst, 3.6, target - mean, fade=0.8, rate='72k', sustain=(0.9, 3.2))
+    g = -14 - max(maxvol(f'{d}/release/{name}_release_rr1.wav') for name, _ in JGUITAR)
+    for name, midi in JGUITAR:
+        enc(f'{d}/release/{name}_release_rr1.wav', f'{OUT}/jguitar/{midi}r1.mp3', 0.11, g, fade=0.03, th=-70, rate='64k')
+    manifest['jguitar'] = {'dir': 'jguitar', 'notes': [m for _, m in JGUITAR], 'release': True,
+                           'layers': [{'id': 'p', 'rr': 1, 'below': 0.55}, {'id': 'm', 'rr': 2, 'below': 0.8}, {'id': 'f', 'rr': 1}],
+                           'gain': round(10 ** ((OLD_PIANO - target) / 20), 2)}
 
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'))
     open(stamp, 'w').write(str(VERSION))
