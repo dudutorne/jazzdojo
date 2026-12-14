@@ -73,16 +73,20 @@ const isI = c => c && !c.dom && !c.hdim && !c.dim && !c.sus4;
 export function findRoles(labels) {
   const ch = labels.map(l => parseChord(l));
   const roles = labels.map(() => null), group = labels.map(() => -1);
+  // a chord repeated in the next bar (% in the chart) is the same chord: the ii–V–I is looked for over the first of each
+  // run, and head[i] says which chord a repeat repeats
+  const head = labels.map(() => 0), H = [];
+  labels.forEach((l, i) => { if (i && l && l === labels[i - 1]) head[i] = head[i - 1]; else { head[i] = i; H.push(i); } });
   let g = 0;
-  for (let i = 0; i + 1 < ch.length; i++) {
-    const a = ch[i], b = ch[i + 1];
-    if (!isII(a) || !isV(b) || b.root !== (a.root + 5) % 12 || roles[i] || roles[i + 1]) continue;
-    roles[i] = 'ii'; roles[i + 1] = 'V'; group[i] = group[i + 1] = g;
-    const c = ch[i + 2];
-    if (isI(c) && c.root === (b.root + 5) % 12 && !roles[i + 2]) { roles[i + 2] = 'I'; group[i + 2] = g; }
+  for (let k = 0; k + 1 < H.length; k++) {
+    const i = H[k], j = H[k + 1], a = ch[i], b = ch[j];
+    if (!isII(a) || !isV(b) || b.root !== (a.root + 5) % 12 || roles[i] || roles[j]) continue;
+    roles[i] = 'ii'; roles[j] = 'V'; group[i] = group[j] = g;
+    const n = H[k + 2], c = ch[n];
+    if (n != null && isI(c) && c.root === (b.root + 5) % 12 && !roles[n]) { roles[n] = 'I'; group[n] = g; }
     g++;
   }
-  return { roles, group, kinds: ch.map(c => (isV(c) ? 'V' : isII(c) ? 'ii' : isI(c) ? 'I' : null)) };
+  return { roles, group, head, kinds: ch.map(c => (isV(c) ? 'V' : isII(c) ? 'ii' : isI(c) ? 'I' : null)) };
 }
 
 /** A chord label moved up a number of semitones, keeping its kind ("G7", 6 → "Db7"), or null without a chord. */

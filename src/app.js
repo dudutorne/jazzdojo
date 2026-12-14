@@ -710,7 +710,7 @@ function scoreHTML(perLine, withSubs = false) {
     let inner;
     if (items.length === 1 && items[0].cont) inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" aria-label="Repeteix">${SIMILE_SVG}</div>`;
     else if (items.length === 1 && items[0].i > 0 && E[items[0].i].beats === bpb && E[items[0].i].label && E[items[0].i].label === E[items[0].i - 1].label)
-      inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" role="button" tabindex="0" aria-label="Repeteix">${SIMILE_SVG}${go(items[0].i)}</div>`;
+      inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" role="button" tabindex="0" aria-label="Repeteix">${SIMILE_SVG}${subHTML(items[0].i)}${go(items[0].i)}</div>`;
     else inner = items.map(it => {
       if (it.cont) return `<div class="cell slash ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}">/</div>`;
       return `<div class="cell ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(E[it.i].label))}">${chordHTML(E[it.i].label)}${subHTML(it.i)}${go(it.i)}</div>`;
@@ -909,11 +909,14 @@ function currentSubs() {
       out[i] = e.q == null ? null : substitute(labels[i].replace(/^([A-G][b#]?)[^/]*/, '$1') + e.q, e.shift);
     });
   }
+  // a chord repeated in the next bar (%) keeps the substitute of the bar it repeats, unless it is edited by hand
+  const head = findRoles(seq.E.map(e => e.label)).head;
+  head.forEach((h, i) => { if (h !== i) out[i] = out[h]; });
   for (const [i, l] of Object.entries(song.subEdits || {})) if (out[i] !== undefined) out[i] = l || null;   // edited by hand
   // «Dues per compàs»: a second substitute for the second half of the bar, another of the chord's options (a different root)
   out.two = out.map((a, i) => {
     if (!S.subTwo || !a) return null;
-    const list = c[i].list, ra = (parseChord(a) || {}).root, k = list.indexOf(a);
+    const list = c[head[i]].list, ra = (parseChord(a) || {}).root, k = list.indexOf(a);
     for (let n = 1; n <= list.length; n++) { const b = list[((k < 0 ? 0 : k) + n) % list.length]; if ((parseChord(b) || {}).root !== ra) return b; }
     return null;
   });
