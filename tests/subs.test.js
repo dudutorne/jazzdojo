@@ -97,3 +97,9 @@ test('a rule can write its substitute under two chords of the ii–V–I', () =>
   assert.deepEqual(normRule({ t: 'tri', d: 'V', w: 'I+V' }), { t: 'tri', dir: null, d: 'V', w: 'V+I' });
   assert.equal(whereName('ii+V'), 'ii + V');
 });
+
+test('a chord repeated in the next bar belongs to the same ii–V–I', () => {
+  const r = findRoles(['D-7', 'D-7', 'G7', 'C^7', 'C^7']);
+  assert.deepEqual(r.roles, ['ii', null, 'V', 'I', null]);
+  assert.deepEqual(r.head, [0, 0, 2, 3, 3]);
+});
