@@ -237,6 +237,7 @@ function savePrefs() { const p = prefs(); p.start = UI.start; p.range = UI.range
 
 /* ---------------- transport ---------------- */
 async function play() {
+  audio.unlock();   // in the tap itself, before anything waits (Safari)
   await audio.init();
   if (P.playing && P.paused) { await audio.resume(); P.paused = false; setPlayIcon(); wake(true); return; }
   if (P.playing) { await audio.suspend(); P.paused = true; setPlayIcon(); return; }
@@ -269,6 +270,8 @@ async function play() {
   tick();
   wake(true);
   setPlayIcon();
+  // Safari sometimes leaves the sound stuck the first time: stop, and the next tap starts with a fresh audio context
+  if (!(await audio.alive()) && P.playing && !P.paused) { audio.stale = true; stop(); toast('El so no ha arrencat. Torna a tocar ▶.', true); }
 }
 function stop() {
   clearInterval(P.timer); P.timer = null;
@@ -1716,14 +1719,14 @@ const BUG_MAIL = 'etorne8@gmail.com';
 const BUG_FORM = 'xrpkqzbz';
 const BUG_WHERE = [
   ['iphone-home', 'iPhone: icona a la pantalla d\'inici'], ['iphone-safari', 'iPhone: Safari'], ['iphone-chrome', 'iPhone: Chrome'],
-  ['ipad', 'iPad'], ['android', 'Android'], ['mac-safari', 'Ordinador: Safari'], ['pc-chrome', 'Ordinador: Chrome'],
+  ['ipad-home', 'iPad: icona a la pantalla d\'inici'], ['ipad', 'iPad: Safari'], ['android', 'Android'], ['mac-safari', 'Ordinador: Safari'], ['pc-chrome', 'Ordinador: Chrome'],
   ['pc-firefox', 'Ordinador: Firefox'], ['pc-edge', 'Ordinador: Edge'], ['other', 'Altre / no ho sé'],
 ];
 /** Where the app is running, sent along with the message. */
 function guessWhere() {
   const ua = navigator.userAgent, home = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (/iPhone|iPod/.test(ua)) return home ? 'iphone-home' : /CriOS/.test(ua) ? 'iphone-chrome' : 'iphone-safari';
-  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ipad';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return home ? 'ipad-home' : 'ipad';
   if (/Android/.test(ua)) return 'android';
   if (/Edg\//.test(ua)) return 'pc-edge';
   if (/Firefox\//.test(ua)) return 'pc-firefox';
@@ -1826,6 +1829,8 @@ nudgeHelp();
 // offline mode only for the installed site (not when the page is embedded in another page)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
+  // the rest of the sounds are cached for offline use later, when the page has what it needs
+  window.addEventListener('load', () => setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage('warm')).catch(() => {}), 15000));
 }
 window.__jd = { S, P, get seq() { return seq; }, arps, audio, get song() { return song; } };
 // opening a shared link: the set is added, and the sets sheet shows it

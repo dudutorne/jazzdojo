@@ -213,6 +213,7 @@ html:not(.substi) .stage .subtools{display:none}
 #setSheet .sheethead #setImport{margin-left:auto;margin-right:8px}
 #setSheet .sheet.dropping{outline:2px dashed var(--accent);outline-offset:-8px}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.field .fieldhint{font-size:13px;color:var(--muted);margin-top:4px}
 .score.subs .cell .subs.sub2{left:50%;white-space:nowrap}
 .excard{display:grid;grid-template-columns:6px 1fr auto;align-items:stretch;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .excard.cur{border-color:var(--accent)}
@@ -738,7 +739,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
   <div class="sheet how" role="dialog" aria-modal="true" aria-labelledby="bugTitle">
     <div class="sheethead"><h2 id="bugTitle">Has trobat un bug?</h2><button class="secondary" id="bugClose">Tanca</button></div>
     <p class="howlead">Descriu-lo i intentaré arreglar-lo. Obert a suggeriments també!</p>
-    <label class="field"><span class="lbl">Nom</span><input type="text" id="bugName" autocomplete="name" maxlength="80"></label>
+    <label class="field"><span class="lbl">El teu nom</span><input type="text" id="bugName" autocomplete="name" maxlength="80" placeholder="Per exemple: Marta"><span class="fieldhint">Així sé qui m'escriu.</span></label>
     <label class="field"><span class="lbl">Què ha passat?</span><textarea id="bugText" rows="6"></textarea></label>
     <div class="row"><button class="primary" id="bugSend">Envia</button></div>
   </div>

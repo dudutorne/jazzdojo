@@ -52,6 +52,23 @@ export class AudioEngine {
     this.keysWave = ctx.createPeriodicWave(new Float32Array([0, 1, 0.42, 0.18, 0.09, 0.05]), new Float32Array(6));
     this.applyVolumes();
   }
+  /** Safari (iPhone, iPad) only lets the sound start inside a tap: called first thing in the tap, before any await. It
+   *  creates the context if needed (a fresh one if the last one got stuck), resumes it and plays one silent sample. */
+  unlock() {
+    if (this.stale && this.ctx) { try { this.ctx.close(); } catch (e) { /* ignore */ } this.ctx = null; this._gtr = null; this.sess = null; this.bus = null; }
+    this.stale = false;
+    this.init();   // its body runs right away (nothing in it waits)
+    const ctx = this.ctx;
+    try { if (ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ }
+    try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } catch (e) { /* ignore */ }
+  }
+  /** Whether the audio clock moves (if it doesn't, set `stale` and the next tap makes a new context). */
+  async alive(ms = 800) {
+    if (!this.ctx) return false;
+    const t0 = this.ctx.currentTime;
+    await new Promise(r => setTimeout(r, ms));
+    return this.ctx.state === 'running' && this.ctx.currentTime > t0;
+  }
   async resume() { if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume(); }
   async suspend() { if (this.ctx) await this.ctx.suspend(); }
 

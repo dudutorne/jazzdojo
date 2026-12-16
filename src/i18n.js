@@ -176,6 +176,8 @@ const EN = {
   'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Refet.': 'Redone.',
   'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
   'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
+  'El teu nom': 'Your name', 'Per exemple: Marta': 'For example: Marta', 'Així sé qui m\'escriu.': 'So I know who is writing.',
+  'El so no ha arrencat. Torna a tocar ▶.': 'The sound didn\'t start. Tap ▶ again.', 'iPad: icona a la pantalla d\'inici': 'iPad: home-screen icon', 'iPad: Safari': 'iPad: Safari',
   'Això no sembla un set de JazzDojo.': 'That doesn\'t look like a JazzDojo set.', 'Enllaç copiat. Qui l\'obri tindrà el set.': 'Link copied. Whoever opens it gets the set.', 'Tema clar': 'Light theme', 'Tema fosc': 'Dark theme', 'Toca per canviar-la': 'Tap to change it', 'Edita els acords (tecla E)': 'Edit the chords (E key)',
   // how it works, substitutions mode
   'El mode substitucions serveix per aprendre a substituir acords dins dels ii–V–I. La partitura mostra cada acord i, a sota en daurat, la substitució que has de tocar.':
