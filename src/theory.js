@@ -85,8 +85,7 @@ export function parseChord(label) {
 }
 
 /* A degree is a number (it follows the chord: 3 is the minor 3rd of a minor chord) or, written with an accidental, a
-   string such as 'b3', '#9', 'b13': that one is taken from the major scale of the root, whatever the chord is. With
-   opts.literal the plain numbers are read the same way (3 = major 3rd, 7 = major 7th). */
+   string such as 'b3', '#9', 'b13': that one is taken from the major scale of the root, whatever the chord is. */
 const MAJ = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 0, 9: 2, 10: 4, 11: 5, 12: 7, 13: 9 };
 export const degNum = d => (typeof d === 'number' ? d : +String(d).replace(/[^0-9]/g, ''));
 export const degAcc = d => (typeof d === 'number' ? 0 : /[b♭]/.test(d) ? -1 : /[#♯]/.test(d) ? 1 : 0);
@@ -106,7 +105,7 @@ export function degSpelled(chord, d, opts = {}) {
 
 /** Interval in semitones of a degree for a parsed chord. */
 export function degreeInterval(chord, deg, opts = {}) {
-  if (typeof deg !== 'number' || opts.literal) return (((MAJ[degNum(deg)] ?? 0) + degAcc(deg)) % 12 + 12) % 12;
+  if (typeof deg !== 'number') return (((MAJ[degNum(deg)] ?? 0) + degAcc(deg)) % 12 + 12) % 12;
   if (deg === 11 && chord.auto11 && opts.sharp11 === false) return 5;
   const map = { 2: 9, 4: 11, 6: 13 };
   return chord.iv[map[deg] || deg] ?? 0;
@@ -124,7 +123,7 @@ export function spellDegree(chord, deg, opts = {}) {
   const L = 'CDEFGAB', NAT = [0, 2, 4, 5, 7, 9, 11];
   const li = L.indexOf((chord.rootName || 'C')[0]);
   let steps = (degNum(deg) - 1) % 7;
-  const adapt = typeof deg === 'number' && !opts.literal;
+  const adapt = typeof deg === 'number';
   if (adapt && deg === 7 && chord.six) steps = 5;           // 6 chords: the "7" slot is the 6th
   if (adapt && deg === 3 && chord.sus4) steps = 3;          // sus4: the "3" slot is the 4th
   const letter = (li + steps) % 7;

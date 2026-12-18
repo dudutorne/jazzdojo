@@ -192,7 +192,7 @@ const meterLabel = m => {
 };
 const keyLabel = k => String(k || '').replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯').replace(/-$/, 'm');
 const parseMeter = s => { const [n, d] = String(s).split('/').map(Number); return { num: n || 4, den: d || 4 }; };
-const arpOpts = () => ({ literal: S.source === 'list' && !!S.degLit });   // «graus exactes»: 3 and 7 don't follow the chord
+const arpOpts = () => ({});
 
 const arps = new ArpEngine(() => ({
   source: S.source, degrees: S.degrees, len: S.len, onlyWritten: false, order: S.order,
@@ -793,7 +793,7 @@ function highlightCell(i) {
   if (i >= 0) document.querySelectorAll(`.score .cell[data-i="${i}"]`).forEach(c => c.classList.add('playing'));
 }
 function renderArpPane() {
-  setSeg('srcSeg', S.source); setSeg('orderSeg', S.order); $('degLitChk').checked = !!S.degLit; $('showAccChk').checked = !!S.showAcc; setSeg('changeSeg', S.change); setSeg('lapsSeg', S.laps);
+  setSeg('srcSeg', S.source); setSeg('orderSeg', S.order); $('showAccChk').checked = !!S.showAcc; setSeg('changeSeg', S.change); setSeg('lapsSeg', S.laps);
   $('randomOpts').hidden = S.source !== 'random';
   $('listOpts').hidden = S.source !== 'list';
   $('degChips').innerHTML = DEGREES.map(d => `<button class="chip" data-d="${d}" aria-pressed="${S.degrees.includes(d)}">${d}</button>`).join('');
@@ -1265,7 +1265,6 @@ $('subTwoChk').onchange = e => { S.subTwo = e.target.checked; saveS(); renderGri
 const segVal = e => e.target.closest('button')?.dataset.v;
 $('srcSeg').onclick = e => { const v = segVal(e); if (!v) return; S.source = v; saveS(); arpsChanged(); renderArpPane(); };
 $('showAccChk').onchange = e => { S.showAcc = e.target.checked; saveS(); UI.tileW = 0; P.shownKey = null; renderRows(); paintDigits(); };
-$('degLitChk').onchange = e => { S.degLit = e.target.checked; saveS(); if (UI.help) renderHelp(); };
 $('orderSeg').onclick = e => { const v = segVal(e); if (!v) return; S.order = v; saveS(); arpsChanged(); renderArpPane(); };
 $('changeSeg').onclick = e => { const v = segVal(e); if (!v) return; S.change = v; saveS(); renderArpPane(); if (P.playing) seq.forceSlot = true; else restAll(); };
 $('lapsSeg').onclick = e => { const v = segVal(e); if (!v) return; S.laps = v; saveS(); renderArpPane(); if (P.playing) P.plan = null; else restAll(); };
@@ -1348,7 +1347,9 @@ function openChordEdit(i, cell) {
   const y = below ? r.bottom + 6 : Math.max(8, r.top - h - 6);
   box.style.left = x + 'px'; box.style.top = y + 'px';
   const inp = box.querySelector('input');
-  inp.focus(); inp.select();
+  // in substi mode the substitution is what you usually change: it is the one selected
+  const first = box.querySelector('#subIn') || inp;
+  first.focus(); first.select();
   box.querySelector('[data-more]').onclick = () => { closeChordEdit(); openEditor(song.id); };
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
@@ -1362,13 +1363,14 @@ function openChordEdit(i, cell) {
       // the substitute written by hand stays for this chord of this exercise (empty: none); back to the automatic one if it matches
       const sv = plain(subIn.value.trim());
       if (sv && !parseChord(sv)) { bad(subIn); return; }
-      const role = findRoles(seq.E.map(x => x.label)).roles[i];
+      // a repeated chord (%) belongs to the chord it repeats: with «the same for all» it changes that one, and all like it
+      const fr = findRoles(seq.E.map(x => x.label)), role = fr.roles[fr.head[i]];
       if (sv !== (curSub || '') && S.subVary === 'same' && role) {
         // every key: the same interval from the chord, the same kind of chord
         const m = /^([A-G][b#]?)([^/]*)/.exec(sv), c0 = parseChord(ev.label);
         song.subRoleEdits ||= {};
         song.subRoleEdits[role] = sv ? { shift: (parseChord(sv).root - c0.root + 12) % 12, q: m[2] } : { q: null };
-        if (song.subEdits) for (const [k] of Object.entries(song.subEdits)) if (findRoles(seq.E.map(x => x.label)).roles[k] === role) delete song.subEdits[k];
+        if (song.subEdits) for (const [k] of Object.entries(song.subEdits)) if (fr.roles[fr.head[k]] === role) delete song.subEdits[k];
         saveLib();
       } else if (sv !== (curSub || '')) {
         song.subEdits ||= {};

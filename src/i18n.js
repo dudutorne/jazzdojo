@@ -176,7 +176,6 @@ const EN = {
   'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Refet.': 'Redone.',
   'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
   'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
-  'Graus exactes: no s\'adapten a l\'acord (3 és sempre la 3a major i 7 la 7a major; escriu b3, b7…)': 'Exact degrees: they don\'t follow the chord (3 is always the major 3rd and 7 the major 7th; write b3, b7…)',
   'Mostra els graus amb les alteracions de l\'acord (♭3, ♭7…)': 'Show the degrees with the chord\'s accidentals (♭3, ♭7…)', 'Comença des d\'aquí': 'Start from here',
   'Estàndards de jazz': 'Jazz standards', 'Ja és als teus exercicis': 'Already in your exercises', 'Buscant…': 'Searching…', 'Carregant…': 'Loading…',
   'No he pogut llegir aquest tema.': 'I couldn\'t read this tune.', 'Afina la cerca per veure\'n més.': 'Narrow the search to see more.',
