@@ -33,6 +33,22 @@ const DEF = {
 const S = Object.assign({}, DEF, store.get('jd.settings', {}));
 const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
 S.subSets = (S.subSets || []).map(x => ({ ...x, name: capFirst(x.name) })); if (S.subSetName) S.subSetName = capFirst(S.subSetName);
+S.mode = 'digi';   // the app always opens in Digitacions (substi is one tap away, and a shared set link opens it)
+/* Visit counts (GoatCounter: no cookies, nothing personal), only on the published site. track() counts an event:
+   what was done, never who did it. */
+const STATS = location.hostname === 'dudutorne.github.io';
+if (STATS) {
+  const gc = document.createElement('script');
+  gc.async = true; gc.src = 'https://gc.zgo.at/count.js'; gc.dataset.goatcounter = 'https://jazzdojo.goatcounter.com/count';
+  document.head.append(gc);
+}
+const tracked = new Set();
+function track(name, once = true) {
+  if (!STATS || (once && tracked.has(name))) return;
+  tracked.add(name);
+  const go = () => { try { window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) { /* ignore */ } };
+  if (window.goatcounter && window.goatcounter.count) go(); else setTimeout(() => window.goatcounter && window.goatcounter.count && go(), 3000);
+}
 S.vol = Object.assign({}, DEF.vol, S.vol || {});
 S.every = Object.assign({}, DEF.every, S.every || {});
 if (!S.sets || !S.sets.length) S.sets = DEF.sets;
@@ -238,6 +254,7 @@ function savePrefs() { const p = prefs(); p.start = UI.start; p.range = UI.range
 /* ---------------- transport ---------------- */
 async function play() {
   audio.unlock();   // in the tap itself, before anything waits (Safari)
+  track('toca-' + S.mode);
   await audio.init();
   if (P.playing && P.paused) { await audio.resume(); P.paused = false; setPlayIcon(); wake(true); return; }
   if (P.playing) { await audio.suspend(); P.paused = true; setPlayIcon(); return; }
@@ -888,6 +905,7 @@ function applyMode(animate) {
 $('modeSw').onclick = () => {
   stop();
   S.mode = S.mode === 'substi' ? 'digi' : 'substi'; saveS();
+  track('mode-' + S.mode);
   applyMode(true);
   loadSong(S.mode === 'substi' ? S.subSongId : S.songId);
   showPane(mainPane());
@@ -1598,7 +1616,7 @@ $('libFilters').onclick = e => {
 };
 $('libList').onclick = e => {
   const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]'), ed = e.target.closest('[data-edit]');
-  if (l) { loadSong(l.dataset.load); $('libSheet').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (l) { loadSong(l.dataset.load); track('exercici: ' + song.title, false); $('libSheet').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }
   if (ed) openEditor(ed.dataset.edit);
   if (d) {
     if (!d.classList.contains('danger')) { d.classList.add('danger'); d.title = 'Toca un altre cop per esborrar'; toast('Toca la paperera un altre cop per esborrar l\'exercici.'); return; }
@@ -1826,6 +1844,7 @@ function nudgeHelp() {
   const b = $('howBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
 }
 nudgeHelp();
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) track('obert-com-a-app');
 // offline mode only for the installed site (not when the page is embedded in another page)
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
