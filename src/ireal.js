@@ -129,32 +129,35 @@ export function parseIReal(text) {
     const old = link.startsWith('irealbook');
     let body = link.replace(/^irealb(?:ook)?:\/\//, '');
     try { body = decodeURIComponent(body); } catch (e) { try { body = unescape(body); } catch (_) { /* keep raw */ } }
-    for (const part of body.split('===')) {
-      let title, style, music, bpm = 0, key, composer = '';
-      if (part.includes('1r34LbKcu7')) {
-        const f = part.split('=');
-        const mi = f.findIndex(x => x.includes('1r34LbKcu7'));
-        title = f[0]; composer = f[1] || ''; style = f[3]; key = f[4];
-        music = unscramble(f[mi].split('1r34LbKcu7')[1]);
-        bpm = +f[mi + 2] || 0;
-      } else if (old) {
-        const f = part.split('=').filter(x => x !== '');
-        if (f.length < 5) continue;
-        [title, composer, style, key, music] = f;
-      } else continue;
-      title = (title || 'Sense títol').trim().replace(/^(.*), (The|A|An)$/, '$2 $1');
-      const { meter, measures, sections } = parseMusic(music);
-      let events = measuresToEvents(measures, meter.num);
-      let skipped = 0;
-      while (events.length && !events[0].label) skipped += events.shift().bars;
-      const secs = sections.map(x => ({ bar: Math.round(x.bar - skipped), label: x.label })).filter(x => x.bar >= 0);
-      // iReal stores composers as "Last First"; show them as "First Last"
-      composer = String(composer || '').trim().replace(/^(\S+) (.+)$/, '$2 $1');
-      if (!events.some(e => e.label)) continue;
-      songs.push({ title, style: styleFromName(style), styleName: style || '', key: key || '', composer, sections: secs, bpm: bpm || 120, meter, events, unknown: unknownLabels(events), src: 'ireal' });
-    }
+    for (const part of body.split('===')) { const s = parseIRealPart(part, old); if (s) songs.push(s); }
   }
   return songs;
+}
+
+/** One song of a decoded iReal Pro link ("Title=Composer==Style=Key==1r34LbKcu7…"); null if it has no chords. */
+export function parseIRealPart(part, old = false) {
+  let title, style, music, bpm = 0, key, composer = '';
+  if (part.includes('1r34LbKcu7')) {
+    const f = part.split('=');
+    const mi = f.findIndex(x => x.includes('1r34LbKcu7'));
+    title = f[0]; composer = f[1] || ''; style = f[3]; key = f[4];
+    music = unscramble(f[mi].split('1r34LbKcu7')[1]);
+    bpm = +f[mi + 2] || 0;
+  } else if (old) {
+    const f = part.split('=').filter(x => x !== '');
+    if (f.length < 5) return null;
+    [title, composer, style, key, music] = f;
+  } else return null;
+  title = (title || 'Sense títol').trim().replace(/^(.*), (The|A|An)$/, '$2 $1');
+  const { meter, measures, sections } = parseMusic(music);
+  let events = measuresToEvents(measures, meter.num);
+  let skipped = 0;
+  while (events.length && !events[0].label) skipped += events.shift().bars;
+  const secs = sections.map(x => ({ bar: Math.round(x.bar - skipped), label: x.label })).filter(x => x.bar >= 0);
+  // iReal stores composers as "Last First"; show them as "First Last"
+  composer = String(composer || '').trim().replace(/^(\S+) (.+)$/, '$2 $1');
+  if (!events.some(e => e.label)) return null;
+  return { title, style: styleFromName(style), styleName: style || '', key: key || '', composer, sections: secs, bpm: bpm || 120, meter, events, unknown: unknownLabels(events), src: 'ireal' };
 }
 
 /** "Cmaj9 | F7 | Bb-7 Eb7 |" — each | is a bar; without bars, one chord per bar. '%', '/' or 'x' repeat the previous chord. */

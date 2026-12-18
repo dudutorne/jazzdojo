@@ -84,8 +84,29 @@ export function parseChord(label) {
   return { root, bass, flat, label, rootName: m[1] + (m[2] === '♭' ? 'b' : m[2] === '♯' ? '#' : m[2]), ...a };
 }
 
+/* A degree is a number (it follows the chord: 3 is the minor 3rd of a minor chord) or, written with an accidental, a
+   string such as 'b3', '#9', 'b13': that one is taken from the major scale of the root, whatever the chord is. With
+   opts.literal the plain numbers are read the same way (3 = major 3rd, 7 = major 7th). */
+const MAJ = { 1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 8: 0, 9: 2, 10: 4, 11: 5, 12: 7, 13: 9 };
+export const degNum = d => (typeof d === 'number' ? d : +String(d).replace(/[^0-9]/g, ''));
+export const degAcc = d => (typeof d === 'number' ? 0 : /[b♭]/.test(d) ? -1 : /[#♯]/.test(d) ? 1 : 0);
+export const degLabel = d => (typeof d === 'number' ? String(d) : (degAcc(d) < 0 ? '♭' : degAcc(d) > 0 ? '♯' : '') + degNum(d));
+
+/** A plain degree written with the accidental it has on this chord: on D−7 the 3 is ♭3 and the 7 ♭7, on C7 the 7 is ♭7,
+ *  on C7♯11 the 11 is ♯11. The 7 of a 6 chord is written 6, the 3 of a sus chord 4 (or 2). */
+export function degSpelled(chord, d, opts = {}) {
+  if (typeof d !== 'number' || !chord) return degLabel(d);
+  if (d === 7 && chord.six) return '6';
+  if (d === 3 && chord.sus4) return '4';
+  if (d === 3 && chord.iv[3] === 2) return '2';
+  let diff = ((degreeInterval(chord, d, opts) - MAJ[d]) % 12 + 12) % 12;
+  if (diff > 6) diff -= 12;
+  return (diff < 0 ? '♭'.repeat(-diff) : '♯'.repeat(diff)) + d;
+}
+
 /** Interval in semitones of a degree for a parsed chord. */
 export function degreeInterval(chord, deg, opts = {}) {
+  if (typeof deg !== 'number' || opts.literal) return (((MAJ[degNum(deg)] ?? 0) + degAcc(deg)) % 12 + 12) % 12;
   if (deg === 11 && chord.auto11 && opts.sharp11 === false) return 5;
   const map = { 2: 9, 4: 11, 6: 13 };
   return chord.iv[map[deg] || deg] ?? 0;
@@ -95,16 +116,17 @@ export function degreeInterval(chord, deg, opts = {}) {
  *  9 11 13 in the next octave, so the line has the shape the digits suggest. */
 export function arpMidis(chord, degs, opts = {}, lo = 53) {
   const root = lo + (((chord.root - lo) % 12) + 12) % 12;
-  return degs.map(d => root + degreeInterval(chord, d, opts) + (d >= 9 ? 12 : 0));
+  return degs.map(d => root + degreeInterval(chord, d, opts) + (degNum(d) >= 8 ? 12 : 0));
 }
 
 /** Spells a chord degree with the right letter: C7's 7 is B♭ (not A♯). Double sharps/flats are simplified (E7♯9's ♯9 → G). */
 export function spellDegree(chord, deg, opts = {}) {
   const L = 'CDEFGAB', NAT = [0, 2, 4, 5, 7, 9, 11];
   const li = L.indexOf((chord.rootName || 'C')[0]);
-  let steps = (deg - 1) % 7;
-  if (deg === 7 && chord.six) steps = 5;           // 6 chords: the "7" slot is the 6th
-  if (deg === 3 && chord.sus4) steps = 3;          // sus4: the "3" slot is the 4th
+  let steps = (degNum(deg) - 1) % 7;
+  const adapt = typeof deg === 'number' && !opts.literal;
+  if (adapt && deg === 7 && chord.six) steps = 5;           // 6 chords: the "7" slot is the 6th
+  if (adapt && deg === 3 && chord.sus4) steps = 3;          // sus4: the "3" slot is the 4th
   const letter = (li + steps) % 7;
   const pc = (chord.root + degreeInterval(chord, deg, opts)) % 12;
   let diff = ((pc - NAT[letter]) % 12 + 12) % 12;

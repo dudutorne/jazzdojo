@@ -1,6 +1,6 @@
 // JazzDojo app: state, persistence, scheduling loop and UI wiring.
-import { parseChord, pretty, chordParts, splitQuality, spellDegree, arpMidis, family, FLATS, DEGREES } from './theory.js';
-import { parseIReal, parseTextChords, eventsToText, generateCycle, cycleRoots, QUALS, CYCLES } from './ireal.js';
+import { parseChord, pretty, chordParts, splitQuality, spellDegree, arpMidis, family, FLATS, DEGREES, degLabel, degSpelled } from './theory.js';
+import { parseIReal, parseIRealPart, parseTextChords, eventsToText, generateCycle, cycleRoots, QUALS, CYCLES } from './ireal.js';
 import { ArpEngine } from './arps.js';
 import { Sequencer, layout } from './sequencer.js';
 import { Groove, swingRatio } from './groove.js';
@@ -192,7 +192,7 @@ const meterLabel = m => {
 };
 const keyLabel = k => String(k || '').replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯').replace(/-$/, 'm');
 const parseMeter = s => { const [n, d] = String(s).split('/').map(Number); return { num: n || 4, den: d || 4 }; };
-const arpOpts = () => ({});
+const arpOpts = () => ({ literal: S.source === 'list' && !!S.degLit });   // «graus exactes»: 3 and 7 don't follow the chord
 
 const arps = new ArpEngine(() => ({
   source: S.source, degrees: S.degrees, len: S.len, onlyWritten: false, order: S.order,
@@ -447,10 +447,21 @@ function visLoop() {
   }
   requestAnimationFrame(visLoop);
 }
-const tilesHTML = arr => arr.map(d => `<span class="t"${d > 9 ? ' style="width:1.08em"' : ''}>${d}</span>`).join('');
+/* What the digits say: the degrees as written, or (Aleatoris with «Amb alteracions») with the accidental each one has
+   on the chord of that slot. */
+const degLabels = (arr, k) => {
+  const ch = S.source === 'random' && S.showAcc ? P.slotChord[k] : null;
+  return arr.map(d => (ch ? degSpelled(ch, d, arpOpts()) : degLabel(d)));
+};
+/* A digit's width: one figure .62em, two (11, 13) 1.08; each accidental (♭3, ♯11) adds a small sign in front. */
+const tileW = l => { const n = l.replace(/[♭♯]/g, ''); return (n.length > 1 ? 1 : 0.62) + 0.3 * (l.length - n.length); };
+const tilesHTML = ls => ls.map(l => {
+  const n = l.replace(/[♭♯]/g, ''), a = l.slice(0, l.length - n.length);
+  return `<span class="t${a ? ' a' + Math.min(2, a.length) : ''}"${n.length > 1 ? ' style="width:1em"' : ''}>${a ? `<small class="acc">${a}</small>` : ''}${n}</span>`;
+}).join('');
 /* Width of a line of digits in em (single digits .62, 11/13 1.08, gaps .16). The digits shrink to fit up to 7 notes
    with every extension on one line; the size only grows back when the arpeggio settings change, so it doesn't jump. */
-const tilesW = arr => arr.reduce((w, d) => w + (d > 9 ? 1.08 : 0.62), 0) + 0.16 * Math.max(0, arr.length - 1);
+const tilesW = ls => ls.reduce((w, l) => w + tileW(l), 0) + 0.16 * Math.max(0, ls.length - 1);
 function rowsW(list) { UI.tileW = Math.max(UI.tileW || 3.74, ...list.map(tilesW)); return UI.tileW.toFixed(2); }
 /** One line of digits. It shows slot k (first digit in red) and switches to the next arpeggio a little before
  *  the change (`leadBeats`). Short ordered lists of own patterns are shown as fixed rows instead. */
@@ -483,7 +494,7 @@ function paintDigits() {
     const el = x.el = document.createElement('span');
     el.className = 'dg' + (same(x.e, tgt) ? ' cur' : '');
     el.dataset.j = x.j;
-    el.textContent = arpAt(x.e.k).join(' ');
+    el.textContent = degLabels(arpAt(x.e.k), x.e.k).join(' ');
     el.style.left = x.left + 'px';
     x.cell.parentNode.appendChild(el);
   }
@@ -539,14 +550,15 @@ function renderRows() {
   if (fixed) {
     const act = Math.max(0, arps.sourceIndex(P.k));
     box.className = 'rows r' + fixed.length;
-    const w = rowsW(fixed);
-    box.innerHTML = fixed.map((p, i) => `<div class="tiles ${i === act ? 'active' : ''}" style="--w:${w}">${tilesHTML(p)}</div>`).join('');
+    const ls = fixed.map(p => degLabels(p));
+    const w = rowsW(ls);
+    box.innerHTML = ls.map((l, i) => `<div class="tiles ${i === act ? 'active' : ''}" style="--w:${w}">${tilesHTML(l)}</div>`).join('');
     P.shownKey = null;
     return;
   }
   box.className = 'rows r1';
-  const arp = arpAt(P.upcoming ? P.nextK : P.k);
-  const key = arp.join('-') + '/' + (P.upcoming ? P.nextK : P.k);
+  const kk = P.upcoming ? P.nextK : P.k, arp = degLabels(arpAt(kk), kk);
+  const key = arp.join('-') + '/' + kk;
   if (key === P.shownKey && box.children.length === 1) return; // same arpeggio already on screen (e.g. it switched early)
   P.shownKey = key;
   box.innerHTML = `<div class="tiles active" style="--w:${rowsW([arp])}">${tilesHTML(arp)}</div>`;
@@ -617,7 +629,7 @@ function renderHelp() {
     const ev = seq.E[ix];
     // "chicken mode": also spell out the notes of the arpeggio on screen
     const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(ev.chord, d, arpOpts())).join(' ') : '';
-    return `<div class="c ${j === hi ? 'cur' : ''}"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
+    return `<div class="c ${j === hi ? 'cur' : ''}" data-ci="${ix}" data-cj="${j}" role="button" tabindex="0" title="Comença des d'aquí"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
   }).join('');
 }
 /** A chord name for the chord help: the tensions smaller than the root and the 7th; the half-diminished circle from the chart font. */
@@ -781,7 +793,7 @@ function highlightCell(i) {
   if (i >= 0) document.querySelectorAll(`.score .cell[data-i="${i}"]`).forEach(c => c.classList.add('playing'));
 }
 function renderArpPane() {
-  setSeg('srcSeg', S.source); setSeg('orderSeg', S.order); setSeg('changeSeg', S.change); setSeg('lapsSeg', S.laps);
+  setSeg('srcSeg', S.source); setSeg('orderSeg', S.order); $('degLitChk').checked = !!S.degLit; $('showAccChk').checked = !!S.showAcc; setSeg('changeSeg', S.change); setSeg('lapsSeg', S.laps);
   $('randomOpts').hidden = S.source !== 'random';
   $('listOpts').hidden = S.source !== 'list';
   $('degChips').innerHTML = DEGREES.map(d => `<button class="chip" data-d="${d}" aria-pressed="${S.degrees.includes(d)}">${d}</button>`).join('');
@@ -1252,6 +1264,8 @@ $('subAheadChk').onchange = e => { S.subAhead = e.target.checked; saveS(); };
 $('subTwoChk').onchange = e => { S.subTwo = e.target.checked; saveS(); renderGrid(); };
 const segVal = e => e.target.closest('button')?.dataset.v;
 $('srcSeg').onclick = e => { const v = segVal(e); if (!v) return; S.source = v; saveS(); arpsChanged(); renderArpPane(); };
+$('showAccChk').onchange = e => { S.showAcc = e.target.checked; saveS(); UI.tileW = 0; P.shownKey = null; renderRows(); paintDigits(); };
+$('degLitChk').onchange = e => { S.degLit = e.target.checked; saveS(); if (UI.help) renderHelp(); };
 $('orderSeg').onclick = e => { const v = segVal(e); if (!v) return; S.order = v; saveS(); arpsChanged(); renderArpPane(); };
 $('changeSeg').onclick = e => { const v = segVal(e); if (!v) return; S.change = v; saveS(); renderArpPane(); if (P.playing) seq.forceSlot = true; else restAll(); };
 $('lapsSeg').onclick = e => { const v = segVal(e); if (!v) return; S.laps = v; saveS(); renderArpPane(); if (P.playing) P.plan = null; else restAll(); };
@@ -1459,6 +1473,23 @@ window.addEventListener('pointerup', e => {
   onTap(G.a);
 });
 window.addEventListener('pointercancel', () => { clearTimeout(G.timer); G.down = null; if (G.dragging) { G.dragging = false; document.querySelectorAll('.score').forEach(x => x.classList.remove('dragging')); renderGrid(); } });
+/* The chord help: tapping a chord does what a tap on it in the chart does (it becomes the start, with its arpeggio). */
+/** At rest, another chord as the start brings another arpeggio (not the one that was on screen). */
+function newArpFor(i) {
+  if (P.playing || i === UI.start) return;
+  const old = arpAt(0).join(' ');
+  for (let t = 0; t < 12; t++) { arps.reset(); if (arpAt(0).join(' ') !== old) break; }
+}
+function pickChord(i, j = 0) {
+  // at rest, a chord further along brings the arpeggio it was going to have: it becomes the first one
+  if (!P.playing && j > 0 && S.change === 'chord' && P.k === 0) { arpAt(j); arps.list.splice(0, j); arps.src.splice(0, j); }
+  else newArpFor(i);
+  UI.sel = i; UI.start = i; savePrefs();
+  renderGrid();
+  if (!P.playing) restAll();
+}
+$('chordView').onclick = e => { const c = e.target.closest('[data-ci]'); if (c) pickChord(+c.dataset.ci, +c.dataset.cj); };
+$('chordView').onkeydown = e => { const c = e.target.closest('[data-ci]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pickChord(+c.dataset.ci, +c.dataset.cj); } };
 function onTap(i) {
   if (UI.edit) { const c = G.cell && +G.cell.dataset.i === i ? G.cell : document.querySelector(`.score .cell[data-i="${i}"]`); if (c) openChordEdit(i, c); return; }
   const now = performance.now();
@@ -1471,6 +1502,7 @@ function onTap(i) {
     } else playFrom(i);
     return;
   }
+  newArpFor(i);
   UI.sel = i; UI.start = i; savePrefs();
   renderGrid();
   if (!P.playing) restAll();
@@ -1492,7 +1524,47 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------------- library ---------------- */
-const libF = { q: '', fam: null, level: null };
+const libF = { q: '', fam: null, level: null, std: false };
+/* The jazz standards (the «Jazz 1460» playlist of iReal Pro): a folder in the exercise list, read only when it is opened
+   or something is searched. Each entry is [title, composer, style, key, the song as it is in the iReal link]. */
+let STD = null, stdLoading = null;
+function loadStd() {
+  if (STD || stdLoading) return stdLoading;
+  stdLoading = fetch('standards.json').then(r => r.json()).then(a => { STD = a; renderLib(); }).catch(() => { stdLoading = null; });
+  return stdLoading;
+}
+const stdNorm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const stdHas = t => modeLib().find(s => s.std === t);
+function stdRows(list) {
+  return list.map(([t, c, st, k, , i]) => `<button class="stdrow" data-std="${i}"><span class="ttl">${esc(t)}${stdHas(t) ? ' <span class="have" title="Ja és als teus exercicis">✓</span>' : ''}</span>`
+    + `<span class="meta">${esc([c, st, k ? 'en ' + keyLabel(k) : ''].filter(Boolean).join(' · '))}</span></button>`).join('');
+}
+function stdHTML(q) {
+  const FOLDER = '<svg class="ico" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10v10.5H3z"/></svg>';
+  if (q) {   // searching: the standards that match, even with the folder closed
+    if (!STD) { loadStd(); return '<div class="stdhead">Estàndards de jazz</div><div class="hint">Buscant…</div>'; }
+    const nq = stdNorm(q);
+    const hits = STD.map((x, i) => [...x.slice(0, 5), i]).filter(x => stdNorm(x[0] + ' ' + x[1]).includes(nq));
+    if (!hits.length) return '';
+    return `<div class="stdhead">Estàndards de jazz · ${hits.length}</div>` + stdRows(hits.slice(0, 60)) + (hits.length > 60 ? '<div class="hint">Afina la cerca per veure\'n més.</div>' : '');
+  }
+  const head = `<button class="stdfolder" data-stdfolder aria-expanded="${libF.std}">${FOLDER}<span class="ttl">Estàndards de jazz</span><span class="meta">${STD ? STD.length : 1460} temes · toca per ${libF.std ? 'tancar' : 'obrir'}</span><span class="chev">${libF.std ? '▾' : '▸'}</span></button>`;
+  if (!libF.std) return head;
+  if (!STD) { loadStd(); return head + '<div class="hint">Carregant…</div>'; }
+  return head + `<div class="stdlist">${stdRows(STD.map((x, i) => [...x.slice(0, 5), i]))}</div>`;
+}
+function openStd(i) {
+  const x = STD && STD[i]; if (!x) return;
+  const have = stdHas(x[0]);
+  if (have) loadSong(have.id);
+  else {
+    const s = parseIRealPart(x[4]); if (!s) { toast('No he pogut llegir aquest tema.', true); return; }
+    s.std = x[0]; s.goals = ['estàndard'];
+    addSongs([s]);
+  }
+  track('estàndard: ' + x[0], false);
+  $('libSheet').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 function songFamilies(s) { return [...new Set(s.events.map(e => family(parseChord(e.label))).filter(f => f !== 'altres'))]; }
 function renderLib() {
   const fams = ['major', 'dominant', 'menor', 'm7♭5', 'disminuït', 'sus'];
@@ -1515,6 +1587,11 @@ function renderLib() {
       + `<button class="open" data-load="${s.id}">${cur ? '<span class="now">Ara practiques</span>' : ''}<span class="ttl">${esc(s.title)}</span><span class="meta">${esc(meta)}</span>${tags ? `<span class="tags">${tags}</span>` : ''}</button>`
       + `<span class="acts"><button class="iconbtn" data-edit="${s.id}" aria-label="Edita «${esc(s.title)}»" title="Edita">${PEN}</button><button class="iconbtn" data-del="${s.id}" aria-label="Esborra «${esc(s.title)}»" title="Esborra">${BIN}</button></span></div>`;
   }).join('') : `<div class="exempty">${modeLib().length ? 'Cap exercici coincideix amb la cerca.' : 'Encara no tens exercicis. Afegeix-ne un a «+ Afegeix».'}</div>`;
+  // the standards folder: first in the list (with a search, the matching standards go after your exercises)
+  const std = libF.fam || libF.level ? '' : stdHTML(libF.q.trim());
+  if (libF.q.trim() && std && !items.length) $('libList').innerHTML = std;   // only standards match: no «nothing found»
+  else if (libF.q.trim()) $('libList').insertAdjacentHTML('beforeend', std);
+  else $('libList').insertAdjacentHTML('afterbegin', std);
 }
 function libTab(v) {
   setSeg('libTabs', v);
@@ -1615,6 +1692,8 @@ $('libFilters').onclick = e => {
   renderLib();
 };
 $('libList').onclick = e => {
+  if (e.target.closest('[data-stdfolder]')) { libF.std = !libF.std; if (libF.std) loadStd(); renderLib(); return; }
+  const sd = e.target.closest('[data-std]'); if (sd) { openStd(+sd.dataset.std); return; }
   const l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]'), ed = e.target.closest('[data-edit]');
   if (l) { loadSong(l.dataset.load); track('exercici: ' + song.title, false); $('libSheet').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }
   if (ed) openEditor(ed.dataset.edit);

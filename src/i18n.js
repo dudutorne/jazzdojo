@@ -62,8 +62,8 @@ const EN = {
   'Graus que poden sortir': 'Degrees that can appear', 'Notes per arpegi': 'Notes per arpeggio',
   'Menys notes': 'Fewer notes', 'Més notes': 'More notes',
   'Conjunt de patrons': 'Pattern set', 'Nom del conjunt': 'Set name', 'Patrons': 'Patterns', 'Nou': 'New', 'Esborra': 'Delete',
-  'Separa els patrons amb comes: 13579, 53971, 1357. Per a l\'11 i el 13, separa els graus amb guions: 1-3-11-7.':
-    'Separate patterns with commas: 13579, 53971, 1357. For 11 and 13, separate the degrees with hyphens: 1-3-11-7.',
+  'Separa els patrons amb comes: 13579, 53971, 1357. Per a l\'11 i el 13, separa els graus amb guions: 1-3-11-7. Posa b o # davant d\'un grau per alterar-lo: 1-b3-5-b7, 3-b9-#9-b13.':
+    'Separate patterns with commas: 13579, 53971, 1357. For 11 and 13, separate the degrees with hyphens: 1-3-11-7. Put b or # before a degree to alter it: 1-b3-5-b7, 3-b9-#9-b13.',
   'Barrejats': 'Shuffled', 'En ordre': 'In order',
   'Quan canvia l\'arpegi': 'When the arpeggio changes', 'Cada acord': 'Every chord', 'Compassos': 'Bars', 'Cada': 'Every',
   'Cada quants compassos': 'Every how many bars', 'Menys': 'Less', 'Més': 'More',
@@ -101,7 +101,7 @@ const EN = {
   'Arrossega amunt o avall per canviar de 5 en 5': 'Drag up or down to change in steps of 5',
   // library
   'Els meus exercicis': 'My exercises', '+ Afegeix': '+ Add', 'Cerca': 'Search', 'Filtres': 'Filters',
-  'Cerca per nom, objectiu o tonalitat': 'Search by name, goal or key',
+  'Cerca un exercici o un estàndard': 'Search an exercise or a standard',
   'Cap exercici coincideix amb la cerca.': 'No exercise matches the search.',
   'Encara no tens exercicis. Afegeix-ne un a «+ Afegeix».': 'You have no exercises yet. Add one with “+ Add”.',
   'Ara practiques': 'Now practising', 'Edita': 'Edit',
@@ -176,6 +176,10 @@ const EN = {
   'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Refet.': 'Redone.',
   'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
   'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
+  'Graus exactes: no s\'adapten a l\'acord (3 és sempre la 3a major i 7 la 7a major; escriu b3, b7…)': 'Exact degrees: they don\'t follow the chord (3 is always the major 3rd and 7 the major 7th; write b3, b7…)',
+  'Mostra els graus amb les alteracions de l\'acord (♭3, ♭7…)': 'Show the degrees with the chord\'s accidentals (♭3, ♭7…)', 'Comença des d\'aquí': 'Start from here',
+  'Estàndards de jazz': 'Jazz standards', 'Ja és als teus exercicis': 'Already in your exercises', 'Buscant…': 'Searching…', 'Carregant…': 'Loading…',
+  'No he pogut llegir aquest tema.': 'I couldn\'t read this tune.', 'Afina la cerca per veure\'n més.': 'Narrow the search to see more.',
   'El teu nom': 'Your name', 'Per exemple: Marta': 'For example: Marta', 'Així sé qui m\'escriu.': 'So I know who is writing.',
   'El so no ha arrencat. Torna a tocar ▶.': 'The sound didn\'t start. Tap ▶ again.', 'iPad: icona a la pantalla d\'inici': 'iPad: home-screen icon', 'iPad: Safari': 'iPad: Safari',
   'Això no sembla un set de JazzDojo.': 'That doesn\'t look like a JazzDojo set.', 'Enllaç copiat. Qui l\'obri tindrà el set.': 'Link copied. Whoever opens it gets the set.', 'Tema clar': 'Light theme', 'Tema fosc': 'Dark theme', 'Toca per canviar-la': 'Tap to change it', 'Edita els acords (tecla E)': 'Edit the chords (E key)',
@@ -215,6 +219,7 @@ const PATTERNS_EN = [
     'Sounds: double bass by D. Smolken (CC0); Salamander Grand Piano by Alexander Holm (CC BY 3.0); Rhodes and vibraphone from MusyngKite, guitars and electric bass from FatBoy'],
   [/bateria Virtuosity Drums/g, 'drums Virtuosity Drums'], [/Tipografies Saira i Fira Sans/g, 'Fonts Saira and Fira Sans'],
   // substitutions mode: rule names and sets
+  [/^Estàndards de jazz · (\d+)$/g, 'Jazz standards · $1'], [/^(\d+) temes · toca per obrir$/g, '$1 tunes · tap to open'], [/^(\d+) temes · toca per tancar$/g, '$1 tunes · tap to close'],
   [/^1 volta$/g, '1 lap'], [/^(\d+) voltes$/g, '$1 laps'],
   [/guitarra del solo Karoryfer Emilyguitar/g, 'solo guitar Karoryfer Emilyguitar'],
   [/^Set «(.+)» desat\.$/g, 'Set “$1” saved.'], [/^Set «(.+)» importat\.$/g, 'Set “$1” imported.'], [/^Ja tens el set «(.+)»\.$/g, 'You already have the set “$1”.'], [/^Comparteix «(.+)»$/g, 'Share “$1”'], [/^Set «(.+)» carregat\.$/g, 'Set “$1” loaded.'],

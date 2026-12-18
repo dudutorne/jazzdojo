@@ -2,11 +2,18 @@
 // A pattern is an array of chord degrees, e.g. [5, 3, 9, 7, 1].
 import { DEGREES } from './theory.js';
 
-/** "13579, 53971, 1-3-11-7" → [[1,3,5,7,9],[5,3,9,7,1],[1,3,11,7]] */
+/** "13579, 53971, 1-3-11-7, 1b35b7, 3-b9-#9-b13" → [[1,3,5,7,9],[5,3,9,7,1],[1,3,11,7],[1,'b3',5,'b7'],[3,'b9','#9','b13']]
+ *  A degree with b/♭ or #/♯ in front is kept as a string: it doesn't follow the chord (see degreeInterval). */
 export function parsePatterns(text) {
   return String(text || '').split(/[,;\n]+/).map(p => p.trim()).filter(Boolean).map(p => {
-    const parts = /[-.\s]/.test(p) ? p.split(/[-.\s]+/) : p.split('');
-    return parts.map(Number).filter(n => n >= 1 && n <= 13);
+    const toks = /[-.\s]/.test(p) ? p.split(/[-.\s]+/) : (p.match(/[b#♭♯]*[0-9]/g) || []);
+    return toks.map(t => {
+      const m = /^([b#♭♯]?)(\d+)$/.exec(t.trim());
+      if (!m) return null;
+      const n = +m[2];
+      if (n < 1 || n > 13) return null;
+      return m[1] ? (/[b♭]/.test(m[1]) ? 'b' : '#') + n : n;
+    }).filter(x => x !== null);
   }).filter(a => a.length);
 }
 
