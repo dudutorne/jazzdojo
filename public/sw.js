@@ -3,7 +3,7 @@
 // once the page asks for it (after it has loaded its own sounds), so the first open does not fight for the network.
 const CACHE = 'jazzdojo-__VERSION__';
 const FILES = __FILES__;
-const SHELL = FILES.filter(f => !/^samples\//.test(f) || f === 'samples/manifest.json');
+const SHELL = FILES.filter(f => (!/^samples\//.test(f) && f !== 'standards.json') || f === 'samples/manifest.json');
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
