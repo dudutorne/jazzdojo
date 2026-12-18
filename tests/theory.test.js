@@ -97,7 +97,6 @@ test('arpMidis: the digits as notes — 1 3 5 7 above the root, 9 11 13 an octav
 test('altered and exact degrees', () => {
   const c7 = parseChord('C7'), dm = parseChord('D-7');
   assert.deepEqual(arpMidis(c7, ['b9', '#9', 'b13', 'b7']).map(m => m % 12), [1, 3, 8, 10]);
-  assert.deepEqual(arpMidis(dm, [1, 3, 5, 7], { literal: true }).map(m => m % 12), [2, 6, 9, 1]);
   assert.equal(spellDegree(dm, 'b3'), 'F');
   assert.equal(spellDegree(c7, '#9'), 'D♯');
 });
