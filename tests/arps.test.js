@@ -62,3 +62,7 @@ test('more notes than degrees: all degrees appear, some repeat, never twice in a
     for (let i = 1; i < a.length; i++) assert.notEqual(a[i], a[i - 1]);
   }
 });
+
+test('degrees can carry an accidental: they no longer follow the chord', () => {
+  assert.deepEqual(parsePatterns('1b35b7, 3-b9-#9-b13, 1 ♭3 5 ♭7'), [[1, 'b3', 5, 'b7'], [3, 'b9', '#9', 'b13'], [1, 'b3', 5, 'b7']]);
+});

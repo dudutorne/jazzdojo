@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseChord, pretty, degreeInterval, family, arpMidis } from '../src/theory.js';
+import { parseChord, pretty, degreeInterval, family, arpMidis, spellDegree, degSpelled } from '../src/theory.js';
 
 const iv = (label, d, o) => degreeInterval(parseChord(label), d, o);
 
@@ -92,4 +92,20 @@ test('arpMidis: the digits as notes — 1 3 5 7 above the root, 9 11 13 an octav
   assert.deepEqual(arpMidis(c, [1, 3, 5, 7, 9]), [60, 64, 67, 71, 74]);
   assert.deepEqual(arpMidis(parseChord('F7b9'), [9, 7, 1]), [53 + 13, 53 + 10, 53]);
   for (const l of ['Bb-9', 'E7#5', 'Ah7', 'Db^7']) for (const m of arpMidis(parseChord(l), [1, 3, 5, 7, 9, 11, 13])) assert.ok(m >= 53 && m <= 86, `${l}: ${m}`);
+});
+
+test('altered and exact degrees', () => {
+  const c7 = parseChord('C7'), dm = parseChord('D-7');
+  assert.deepEqual(arpMidis(c7, ['b9', '#9', 'b13', 'b7']).map(m => m % 12), [1, 3, 8, 10]);
+  assert.deepEqual(arpMidis(dm, [1, 3, 5, 7], { literal: true }).map(m => m % 12), [2, 6, 9, 1]);
+  assert.equal(spellDegree(dm, 'b3'), 'F');
+  assert.equal(spellDegree(c7, '#9'), 'D♯');
+});
+
+test('degrees spelled with the accidental they have on the chord', () => {
+  const sp = (l, ds) => ds.map(d => degSpelled(parseChord(l), d));
+  assert.deepEqual(sp('D-7', [1, 3, 5, 7, 9]), ['1', '♭3', '5', '♭7', '9']);
+  assert.deepEqual(sp('C7', [3, 7, 9, 11, 13]), ['3', '♭7', '9', '♯11', '13']);
+  assert.deepEqual(sp('Bh7', [3, 5, 7]), ['♭3', '♭5', '♭7']);
+  assert.deepEqual(sp('C6', [7]), ['6']);
 });
