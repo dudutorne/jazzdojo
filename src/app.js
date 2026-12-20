@@ -617,7 +617,7 @@ function restAll() {
   renderHelp();
 }
 function renderHelp() {
-  if (!UI.help || !seq) return;
+  if (!UI.help || !seq || $('chordView').classList.contains('strip')) return;   // (not while it is being dragged)
   const up = P.up || seq.upcoming(seq.startIndex(UI.start));
   $('chickenChk').checked = !!S.chicken;
   $('chordView').classList.toggle('chick', !!S.chicken);
@@ -1490,7 +1490,71 @@ function pickChord(i, j = 0) {
   renderGrid();
   if (!P.playing) restAll();
 }
-$('chordView').onclick = e => { const c = e.target.closest('[data-ci]'); if (c) pickChord(+c.dataset.ci, +c.dataset.cj); };
+$('chordView').onclick = e => {
+  if (UI.chordDragged) { UI.chordDragged = false; return; }   // the end of a drag is not a tap
+  const c = e.target.closest('[data-ci]'); if (c) pickChord(+c.dataset.ci, +c.dataset.cj);
+};
+/* Dragging the chord help (at rest) slides the chords along — the next ones come in from the right, or the earlier ones
+   from the left — inside its box; letting go snaps to a chord, and the one on the left becomes the start. Stacked cards
+   (phones) slide up and down. */
+{
+  const cv = $('chordView');
+  let d = null;
+  const card = (ix, w, vert) => {
+    if (ix == null || ix < 0) return `<div class="c" style="${vert ? 'height' : 'width'}:${w}px"><div class="n">—</div></div>`;
+    return `<div class="c" data-si="${ix}" style="${vert ? 'height' : 'width'}:${w}px;flex:none"><div class="n">${helpName(seq.E[ix].label)}</div></div>`;
+  };
+  const place = () => {
+    const off = d.prev.length * d.size + d.delta;
+    d.track.style.transform = d.vert ? `translateY(${-off}px)` : `translateX(${-off}px)`;
+    const k = Math.round(d.delta / d.size) + d.prev.length;   // the card on the left (or on top) is lit
+    d.track.querySelectorAll('.c').forEach((c, j) => c.classList.toggle('cur', j === k));
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (P.playing || !seq || e.button || cv.classList.contains('strip')) return;
+    const a = cv.children[0], b = cv.children[1];
+    if (!a || !b) return;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), vert = rb.top >= ra.bottom - 2;
+    const size = vert ? rb.top - ra.top : rb.left - ra.left, cardW = vert ? rb.height : rb.width;
+    d = { x: e.clientX, y: e.clientY, vert, size, cardW, from: (P.up || seq.upcoming(seq.startIndex(UI.start)))[0], delta: 0, moved: false, id: e.pointerId, box: cv.getBoundingClientRect() };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const delta = d.vert ? d.y - e.clientY : d.x - e.clientX;
+    if (!d.moved) {
+      if (Math.abs(delta) < 6) return;
+      d.moved = true;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      // the strip: some chords before and many after, in a row that slides inside the box
+      d.prev = []; for (let i = d.from - 1; i >= 0 && d.prev.length < 12; i--) d.prev.unshift(i);
+      d.next = [d.from]; while (d.next.length < 40) { const nx = seq.nextIdx(d.next[d.next.length - 1]); if (nx == null || nx < 0) break; d.next.push(nx); }
+      cv.style.height = d.box.height + 'px';
+      cv.classList.add('strip', d.vert ? 'vert' : 'horiz');
+      cv.innerHTML = `<div class="track">${[...d.prev, ...d.next].map(ix => card(ix, d.cardW, d.vert)).join('')}</div>`;
+      d.track = cv.firstChild;
+    }
+    d.delta = Math.max(-d.prev.length * d.size, Math.min((d.next.length - 1) * d.size, delta));
+    place();
+  });
+  const end = () => {
+    if (!d) return;
+    const was = d; d = null;
+    if (!was.moved) return;
+    UI.chordDragged = true; setTimeout(() => { UI.chordDragged = false; }, 60);
+    const n = Math.max(-was.prev.length, Math.min(was.next.length - 1, Math.round(was.delta / was.size)));
+    const first = n >= 0 ? was.next[n] : was.prev[was.prev.length + n];
+    // snap smoothly to the chord, then it becomes the start
+    was.delta = n * was.size;
+    was.track.style.transition = 'transform .18s ease-out';
+    d = was; place(); d = null;
+    setTimeout(() => {
+      cv.classList.remove('strip', 'vert', 'horiz'); cv.style.height = '';
+      if (first != null && first !== was.from) pickChord(first, n > 0 ? n : 0); else renderHelp();
+    }, 190);
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+}
 $('chordView').onkeydown = e => { const c = e.target.closest('[data-ci]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pickChord(+c.dataset.ci, +c.dataset.cj); } };
 function onTap(i) {
   if (UI.edit) { const c = G.cell && +G.cell.dataset.i === i ? G.cell : document.querySelector(`.score .cell[data-i="${i}"]`); if (c) openChordEdit(i, c); return; }

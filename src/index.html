@@ -289,7 +289,12 @@ html:not(.substi) .stage .subtools{display:none}
 .durs button svg{width:17px;height:24px;fill:currentColor;display:block}
 .durs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .help{display:flex;flex-direction:column;gap:10px}
-.chords{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.chords{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+/* while dragged: a row of chords sliding inside the box (clipped by it) */
+.chords.strip{display:block;overflow:hidden;cursor:grabbing;position:relative}
+.chords.strip .track{display:flex;gap:8px;will-change:transform}
+.chords.strip.vert .track{flex-direction:column;gap:4px}
+.chords.strip .c{transition:background .12s,border-color .12s}
 .chords .c{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
 .chords .c .n{font-size:clamp(24px,5.5vw,36px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chords .c.cur{border-color:var(--accent);background:var(--accent-soft)}
@@ -467,7 +472,7 @@ html:not(.loopoff) .reps{opacity:.45}
   .durs button{width:28px;height:30px}
   /* the chord help sits to the right of the arpeggios, so both stay visible */
   .help{position:fixed;right:max(16px, env(safe-area-inset-right, 0px));top:max(10px, env(safe-area-inset-top, 0px));width:min(36vw, 320px);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;z-index:15;gap:6px}
-  .chords{grid-template-columns:1fr;gap:4px}
+  .chords{grid-template-columns:1fr;gap:4px;touch-action:pan-x}
   .chords .c{padding:4px 10px;display:flex;align-items:baseline;gap:10px}
   .chords .c .n{font-size:22px}
   .chords .c .eyebrow{min-width:5.5em}
