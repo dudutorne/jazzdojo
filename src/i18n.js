@@ -173,7 +173,7 @@ const EN = {
   'Primer afegeix alguna substitució.': 'Add a substitution first.',
   'Toca la paperera un altre cop per esborrar el set.': 'Tap the bin again to delete the set.',
   'No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.': 'I don\'t recognise this chord. Write it in C, for example Fm7 or D♭7.',
-  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Refet.': 'Redone.',
+  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Hi ha una versió nova de JazzDojo.': 'A new version of JazzDojo is out.', 'Actualitza': 'Update', 'Refet.': 'Redone.',
   'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
   'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
   'Mostra els graus amb les alteracions de l\'acord (♭3, ♭7…)': 'Show the degrees with the chord\'s accidentals (♭3, ♭7…)', 'Comença des d\'aquí': 'Start from here',

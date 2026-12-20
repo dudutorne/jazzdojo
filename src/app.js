@@ -1991,8 +1991,25 @@ function nudgeHelp() {
 nudgeHelp();
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) track('obert-com-a-app');
 // offline mode only for the installed site (not when the page is embedded in another page)
+$('updBtn').addEventListener('click', () => location.reload());
+$('updX').addEventListener('click', () => { $('updBar').hidden = true; });
 if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
-  navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // look for a new version whenever the app comes back to the front (installed apps can stay open for days)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => { /* offline mode unavailable */ });
+  // a new version has taken over: say so, and let them reload when it suits them (never in the middle of playing).
+  // At most once a week, so a run of small updates does not nag; otherwise the new version simply loads next time.
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadSW) return;
+    const WEEK = 7 * 24 * 3600 * 1000;
+    let last = 0;
+    try { last = +localStorage.getItem('jd-upd-shown') || 0; } catch (e) { /* ignore */ }
+    if (Date.now() - last < WEEK) return;
+    try { localStorage.setItem('jd-upd-shown', String(Date.now())); } catch (e) { /* ignore */ }
+    $('updBar').hidden = false;
+  });
   // the rest of the sounds are cached for offline use later, when the page has what it needs
   window.addEventListener('load', () => setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage('warm')).catch(() => {}), 15000));
 }
