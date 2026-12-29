@@ -108,3 +108,15 @@ test('degrees spelled with the accidental they have on the chord', () => {
   assert.deepEqual(sp('Bh7', [3, 5, 7]), ['♭3', '♭5', '♭7']);
   assert.deepEqual(sp('C6', [7]), ['6']);
 });
+
+test('transposeLabel: chords as B♭, E♭ and F players read them', async () => {
+  const { transposeLabel } = await import('../src/theory.js');
+  assert.equal(transposeLabel('C^7', 2), 'D^7');
+  assert.equal(transposeLabel('Bb7', 2), 'C7');
+  assert.equal(transposeLabel('F7/A', 2), 'G7/B');
+  assert.equal(transposeLabel('C-7', 9), 'A-7');
+  assert.equal(transposeLabel('Bh7', 9), 'G#h7');
+  assert.equal(transposeLabel('G7', 7), 'D7');
+  assert.equal(transposeLabel('G7', 0), 'G7');
+  assert.equal(transposeLabel(transposeLabel('Eb^7', 9), 3), 'Eb^7');
+});
