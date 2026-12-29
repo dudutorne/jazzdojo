@@ -138,6 +138,20 @@ export function noteName(pc, flat) {
   return (flat ? FLATS : SHARPS)[((pc % 12) + 12) % 12].replace('b', '♭').replace('#', '♯');
 }
 
+/* Transposing instruments: the chords as a B♭, E♭ or F player reads them (the sound stays at concert pitch).
+   Roots are spelled the way they are usually written in a jazz chart: D♭, E♭, F♯, A♭, B♭ (C♯m, F♯m, G♯m for minors). */
+const TP_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const TP_MINOR = { 1: 'C#', 8: 'G#' };
+export function transposeLabel(label, semis) {
+  if (!semis || !label) return label;
+  const m = /^([A-G][b#♭♯]?)(.*?)(?:\/([A-G][b#♭♯]?))?$/.exec(String(label));
+  if (!m) return label;
+  const pc = (pcOf(m[1]) + semis) % 12, q = m[2];
+  const minor = /^(-|m(?!a)|min|mi(?=\d|$)|h|o|dim|ø|°)/.test(q);
+  const root = (minor && TP_MINOR[pc]) || TP_NAMES[pc];
+  return root + q + (m[3] ? '/' + TP_NAMES[(pcOf(m[3]) + semis) % 12] : '');
+}
+
 /** Display form: C^9 → CΔ9, D-7 → Dm7, Bh7 → Bø7. */
 export function pretty(label) {
   if (!label) return 'N.C.';

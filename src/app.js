@@ -1,5 +1,5 @@
 // JazzDojo app: state, persistence, scheduling loop and UI wiring.
-import { parseChord, pretty, chordParts, splitQuality, spellDegree, arpMidis, family, FLATS, DEGREES, degLabel, degSpelled } from './theory.js';
+import { parseChord, pretty, chordParts, transposeLabel, splitQuality, spellDegree, arpMidis, family, FLATS, DEGREES, degLabel, degSpelled } from './theory.js';
 import { parseIReal, parseIRealPart, parseTextChords, eventsToText, generateCycle, cycleRoots, QUALS, CYCLES } from './ireal.js';
 import { ArpEngine } from './arps.js';
 import { Sequencer, layout } from './sequencer.js';
@@ -190,7 +190,12 @@ const meterLabel = m => {
   if (!opts || opts.length < 2 || opts[0][1].join() === g.join()) return meterStr(m); // default grouping: just the meter
   return `${meterStr(m)} (${(opts.find(o => o[1].join() === g.join()) || [groupLabel(g)])[0]})`;
 };
-const keyLabel = k => String(k || '').replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯').replace(/-$/, 'm');
+/* Transposing instruments: the chords are written as a B♭, E♭ or F player reads them; the sound stays at concert pitch. */
+const TRANSP = [[0, 'Do', 'Afinació real', 'afinació real: piano, guitarra, contrabaix, flauta, trombó'], [2, 'Si♭', 'Instruments en Si♭', 'trompeta, saxo tenor, saxo soprano, clarinet'],
+  [9, 'Mi♭', 'Instruments en Mi♭', 'saxo alt, saxo baríton'], [7, 'Fa', 'Instruments en Fa', 'trompa']];
+const tp = l => transposeLabel(l, S.transp || 0);
+const untp = l => transposeLabel(l, (12 - (S.transp || 0)) % 12);
+const keyLabel = k => String(tp(k) || '').replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯').replace(/-$/, 'm');
 const parseMeter = s => { const [n, d] = String(s).split('/').map(Number); return { num: n || 4, den: d || 4 }; };
 const arpOpts = () => ({});
 
@@ -628,13 +633,14 @@ function renderHelp() {
     if (ix == null || ix < 0) return `<div class="c"><div class="n">—</div></div>`;
     const ev = seq.E[ix];
     // "chicken mode": also spell out the notes of the arpeggio on screen
-    const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(ev.chord, d, arpOpts())).join(' ') : '';
+    const shown = S.transp ? parseChord(tp(ev.label)) || ev.chord : ev.chord;
+    const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(shown, d, arpOpts())).join(' ') : '';
     return `<div class="c ${j === hi ? 'cur' : ''}" data-ci="${ix}" data-cj="${j}" role="button" tabindex="0" title="Comença des d'aquí"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
   }).join('');
 }
 /** A chord name for the chord help: the tensions smaller than the root and the 7th; the half-diminished circle from the chart font. */
 function helpName(label) {
-  const c = chordParts(label), { base, ten } = splitQuality(c.q);
+  const c = chordParts(tp(label)), { base, ten } = splitQuality(c.q);
   const hd = s => esc(s).replace(/ø/g, '<span class="hd">ø</span>');
   return esc(c.root) + hd(base) + (ten ? `<span class="tn">${hd(ten)}</span>` : '') + (c.bass ? '/' + esc(c.bass) : '');
 }
@@ -713,7 +719,7 @@ const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
    slash bass hanging below; 4 bars per line (8 in the big view on wide screens), boxed section letters. */
 const SIMILE_SVG = '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M8 27 L32 3" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="11" cy="9" r="3.6" fill="currentColor"/><circle cx="29" cy="21" r="3.6" fill="currentColor"/></svg>';
 function chordHTML(label) {
-  const c = chordParts(label);
+  const c = chordParts(tp(label));
   if (c.root === 'N.C.') return '<span class="ch"><b class="rt nc">N.C.</b></span>';
   const acc = c.root.slice(1), q = c.q.replace(/^m(?!aj)/, '−');
   const { base, ten } = splitQuality(q); // the tensions smaller than the 7th
@@ -745,7 +751,7 @@ function scoreHTML(perLine, withSubs = false) {
       inner = `<div class="cell sim ${cls(items[0].i)}" data-i="${items[0].i}" data-n="${n}" style="--b:1" role="button" tabindex="0" aria-label="Repeteix">${SIMILE_SVG}${subHTML(items[0].i)}${go(items[0].i)}</div>`;
     else inner = items.map(it => {
       if (it.cont) return `<div class="cell slash ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}">/</div>`;
-      return `<div class="cell ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(E[it.i].label))}">${chordHTML(E[it.i].label)}${subHTML(it.i)}${go(it.i)}</div>`;
+      return `<div class="cell ${cls(it.i)}" data-i="${it.i}" data-n="${n}" style="--b:${it.beats}" role="button" tabindex="0" aria-label="${esc(pretty(tp(E[it.i].label)))}">${chordHTML(E[it.i].label)}${subHTML(it.i)}${go(it.i)}</div>`;
     }).join('');
     const sec = secAt.get(n);
     return `<div class="sbar ${n === nBars - 1 ? 'final' : ''} ${items.length > 1 ? 'multi' : ''} ${sec ? 'secL' : ''}">${sec ? `<span class="sec">${esc(sec)}</span>` : ''}${n === 0 ? ts : ''}${inner}</div>`;
@@ -959,12 +965,12 @@ function subExample(r) {
   const labels = seq ? seq.E.map(e => e.label) : [];
   if (r.t === 'do') {
     const c = subCandidates(labels, [r]), i = c.findIndex(x => x.list.length);
-    return i < 0 ? '' : `${pretty(labels[i])} → ${pretty(c[i].list[0])}`;
+    return i < 0 ? '' : `${pretty(tp(labels[i]))} → ${pretty(tp(c[i].list[0]))}`;
   }
   const i = findRoles(labels).roles.indexOf(r.d);
   if (i < 0) return '';
-  const out = ruleShifts(r).map(sh => substitute(labels[i], sh)).filter(Boolean).map(pretty);
-  return out.length ? `${pretty(labels[i])} → ${out.join(' / ')}` : '';
+  const out = ruleShifts(r).map(sh => substitute(labels[i], sh)).filter(Boolean).map(x => pretty(tp(x)));
+  return out.length ? `${pretty(tp(labels[i]))} → ${out.join(' / ')}` : '';
 }
 function renderSubPane() {
   const fill = (id, opts, def) => { const v = $(id).value || def; $(id).innerHTML = opts.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $(id).value = v; };
@@ -1335,8 +1341,8 @@ function openChordEdit(i, cell) {
   const box = document.createElement('div');
   box.id = 'chordEd'; box.className = 'chorded';
   const sub = S.mode === 'substi', curSub = sub ? currentSubs()[i] : null;
-  box.innerHTML = `<form>${sub ? '<span class="edlbl">Acord</span>' : ''}<input id="chordIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Acord" value="${esc(ev.label ? pretty(ev.label) : '')}">`
-    + (sub ? `<span class="edlbl">Substitució</span><input id="subIn" class="subin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Substitució" placeholder="cap" value="${esc(curSub ? pretty(curSub) : '')}">` : '')
+  box.innerHTML = `<form>${sub ? '<span class="edlbl">Acord</span>' : ''}<input id="chordIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Acord" value="${esc(ev.label ? pretty(tp(ev.label)) : '')}">`
+    + (sub ? `<span class="edlbl">Substitució</span><input id="subIn" class="subin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Substitució" placeholder="cap" value="${esc(curSub ? pretty(tp(curSub)) : '')}">` : '')
     + `<button class="pill round" type="submit" aria-label="Desa" title="Desa"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></form>`
     + `<div class="chordmsg" hidden></div><button class="linkbtn" type="button" data-more>Més opcions</button>`;
   document.body.appendChild(box);
@@ -1361,7 +1367,7 @@ function openChordEdit(i, cell) {
     const subIn = box.querySelector('#subIn');
     if (subIn) {
       // the substitute written by hand stays for this chord of this exercise (empty: none); back to the automatic one if it matches
-      const sv = plain(subIn.value.trim());
+      const sv0 = plain(subIn.value.trim()), sv = sv0 && parseChord(sv0) ? untp(sv0) : sv0;   // written as the player reads it
       if (sv && !parseChord(sv)) { bad(subIn); return; }
       // a repeated chord (%) belongs to the chord it repeats: with «the same for all» it changes that one, and all like it
       const fr = findRoles(seq.E.map(x => x.label)), role = fr.roles[fr.head[i]];
@@ -1379,8 +1385,8 @@ function openChordEdit(i, cell) {
         saveLib();
       }
     }
-    if (ev.label && v === pretty(ev.label)) { closeChordEdit(); renderGrid(); return; }
-    const lab = plain(v);
+    if (ev.label && v === pretty(tp(ev.label))) { closeChordEdit(); renderGrid(); return; }
+    const lab = untp(plain(v));
     const ch = parseChord(lab);
     if (!ch) { bad(inp); return; }
     ev.label = lab;
@@ -1873,7 +1879,7 @@ $('editDup').onclick = () => {
   library.unshift(copy); saveLib(); $('editSheet').hidden = true; renderLib();
 };
 $('editClose').onclick = () => { $('editSheet').hidden = true; };
-$('howBtn').onclick = () => { $('howBtn').classList.remove('nudge'); $('howSheet').hidden = false; };
+$('howBtn').onclick = () => { $('howBtn').classList.remove('nudge'); $('moreBtn').classList.remove('nudge'); $('howSheet').hidden = false; };
 $('howClose').onclick = () => { $('howSheet').hidden = true; };
 // "Has trobat un bug?": the description goes out as an e-mail to Edu, with the exercise and the device added at the end
 const BUG_MAIL = 'etorne8@gmail.com';
@@ -1952,11 +1958,28 @@ $('langMenu').onclick = e => {
 document.addEventListener('click', e => { if (!e.target.closest('.langwrap')) langOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') langOpen(false); });
 startI18n(LANG);
+/* Transposition: which instrument the chords are written for. */
+{
+  const items = () => '<div class="mlbl">Transporta</div>' + TRANSP.map(([v, n]) => `<button role="menuitemradio" data-tp="${v}" aria-checked="${(S.transp || 0) === v}"><b>${n}</b></button>`).join('');
+  const paint = () => { const cur = TRANSP.find(x => x[0] === (S.transp || 0)); $('tpTxt').textContent = cur[1]; $('tpBtn').classList.toggle('on', !!S.transp); $('tpBtn').title = 'Transporta'; };
+  const open = o => { if (o) $('tpMenu').innerHTML = items(); $('tpMenu').hidden = !o; $('tpBtn').setAttribute('aria-expanded', String(o)); };
+  paint();
+  $('tpBtn').onclick = e => { e.stopPropagation(); open($('tpMenu').hidden); };
+  $('tpMenu').onclick = e => {
+    const b = e.target.closest('[data-tp]'); if (!b) return;
+    S.transp = +b.dataset.tp; saveS(); open(false); paint();
+    closeChordEdit(); renderHead(); renderGrid(); renderHelp();
+    if (!$('libSheet').hidden) renderLib();
+    if (S.transp) track('transposa-' + S.transp);
+  };
+  document.addEventListener('click', e => { if (!e.target.closest('.tpwrap')) open(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+}
 /* Phones: language, theme and the bug form in one «⋯» menu. */
 {
   const items = () => `<div class="mlbl">Idioma</div>`
     + LANGS.map(l => `<button role="menuitemradio" data-lang="${l}" lang="${l}" aria-checked="${l === LANG}" translate="no">${LANG_NAMES[l]}</button>`).join('')
-    + `<div class="sep"></div><button role="menuitem" data-act="theme">${effTheme() === 'dark' ? 'Tema clar' : 'Tema fosc'}</button>`
+    + `<div class="sep"></div><button role="menuitem" data-act="how">Com funciona?</button><button role="menuitem" data-act="theme">${effTheme() === 'dark' ? 'Tema clar' : 'Tema fosc'}</button>`
     + `<button role="menuitem" data-act="bug">Has trobat un bug?</button>`;
   const moreOpen = open => { if (open) $('moreMenu').innerHTML = items(); $('moreMenu').hidden = !open; $('moreBtn').setAttribute('aria-expanded', String(open)); };
   $('moreBtn').onclick = e => { e.stopPropagation(); moreOpen($('moreMenu').hidden); };
@@ -1966,9 +1989,23 @@ startI18n(LANG);
     if (b.dataset.lang) { if (b.dataset.lang !== LANG) { setLang(b.dataset.lang); location.reload(); } }
     else if (b.dataset.act === 'theme') $('themeBtn').click();
     else if (b.dataset.act === 'bug') $('bugBtn').click();
+    else if (b.dataset.act === 'how') $('howBtn').click();
   };
   document.addEventListener('click', e => { if (!e.target.closest('.morewrap')) moreOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') moreOpen(false); });
+}
+/* Phone turned sideways: the exercise title (and, in substi, the sets button) move up into the top bar. */
+{
+  const lq = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+  const place = () => {
+    const top = document.querySelector('header.top'), stage = document.querySelector('.stage');
+    const tools = document.querySelector('.subtools');
+    if (lq.matches) { $('brand').after($('songBtn')); $('songBtn').after($('setsBtn')); $('setsBtn').after(tools); }
+    else if ($('songBtn').parentElement !== stage) { stage.prepend($('songBtn'), $('setsBtn')); $('subWrap').before(tools); }
+    void top;
+  };
+  place();
+  (lq.addEventListener ? lq.addEventListener('change', place) : lq.addListener(place));
 }
 /* Phones: the metre and its grouping go to Mix, so the bar at the bottom is just the transport and the tempo. */
 {
@@ -1984,9 +2021,10 @@ startI18n(LANG);
 /* The first time you open each mode, the help button asks to be tapped: it is highlighted and shakes three times. */
 function nudgeHelp() {
   const seen = S.howSeen || (S.howSeen = {});
-  if (seen[S.mode]) { $('howBtn').classList.remove('nudge'); return; }
+  if (seen[S.mode]) { $('howBtn').classList.remove('nudge'); $('moreBtn').classList.remove('nudge'); return; }
   seen[S.mode] = true; saveS();
-  const b = $('howBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+  // on phones the help lives in the «⋯» menu, so that is the button that asks to be tapped
+  const b = matchMedia('(max-width:560px), (orientation: landscape) and (max-height: 520px)').matches ? $('moreBtn') : $('howBtn'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
 }
 nudgeHelp();
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) track('obert-com-a-app');

@@ -173,7 +173,7 @@ const EN = {
   'Primer afegeix alguna substitució.': 'Add a substitution first.',
   'Toca la paperera un altre cop per esborrar el set.': 'Tap the bin again to delete the set.',
   'No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.': 'I don\'t recognise this chord. Write it in C, for example Fm7 or D♭7.',
-  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Hi ha una versió nova de JazzDojo.': 'A new version of JazzDojo is out.', 'Actualitza': 'Update', 'Refet.': 'Redone.',
+  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Afinació real': 'Concert pitch', 'Instruments en Si♭': 'B♭ instruments', 'Instruments en Mi♭': 'E♭ instruments', 'Instruments en Fa': 'F instruments', 'afinació real: piano, guitarra, contrabaix, flauta, trombó': 'concert pitch: piano, guitar, bass, flute, trombone', 'trompeta, saxo tenor, saxo soprano, clarinet': 'trumpet, tenor sax, soprano sax, clarinet', 'saxo alt, saxo baríton': 'alto sax, baritone sax', 'trompa': 'French horn', 'Només canvien els noms dels acords. El so és el real.': 'Only the chord names change. The sound stays at concert pitch.', 'Transporta': 'Transpose', 'Do': 'C', 'Si♭': 'B♭', 'Mi♭': 'E♭', 'Fa': 'F', 'Hi ha una versió nova de JazzDojo.': 'A new version of JazzDojo is out.', 'Actualitza': 'Update', 'Refet.': 'Redone.',
   'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
   'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
   'Mostra els graus amb les alteracions de l\'acord (♭3, ♭7…)': 'Show the degrees with the chord\'s accidentals (♭3, ♭7…)', 'Comença des d\'aquí': 'Start from here',
@@ -201,6 +201,7 @@ const EN = {
 
 // Messages with variable parts (replaced anywhere in a text, so joined messages work too)
 const PATTERNS_EN = [
+  [/Acords en (.+?)\. El so continua sent el real\./g, 'Chords in $1. The sound stays at concert pitch.'],
   [/Importat amb èxit: «(.+?)»\./g, 'Imported: “$1”.'],
   [/Importades amb èxit (\d+) cançons; obro «(.+?)»\./g, 'Imported $1 songs; opening “$2”.'],
   [/Atenció: no reconec (.+?), i sonaran com a silenci\./g, 'Note: I don\'t recognise $1; they will be silent.'],
