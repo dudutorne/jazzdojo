@@ -43,8 +43,8 @@ const EN = {
     'Press ▶. After the count-in the band plays: bass, drums and harmony.',
   'Toca els graus que surten a la pantalla, per exemple 5 3 9 7 1, sobre l\'acord que sona. El número vermell és la primera nota.':
     'Play the degrees shown on screen, for example 5 3 9 7 1, over the chord that is sounding. The red number is the first note.',
-  'Si et perds, prem «Mostra l\'acord». Amb el Chicken mode també hi veus les notes.':
-    'If you get lost, press “Show chord”. With Chicken mode you also see the notes.',
+  'Els acords surten sota els números. Amb l\'ull els pots amagar.':
+    'The chords show under the numbers. The eye hides them.',
   'A Arpegis tries quins graus surten i quan canvien. A Mix, l\'estil, els instruments, el volum i el compte d\'entrada.':
     'In Arpeggios you choose which degrees appear and when they change. In Mix, the style, instruments, volume and count-in.',
   'A Acords tens la partitura: toca un acord i el botó ▶ que hi apareix per començar des d\'allà, o mantén-lo premut i arrossega per fer un bucle.':
@@ -173,7 +173,7 @@ const EN = {
   'Primer afegeix alguna substitució.': 'Add a substitution first.',
   'Toca la paperera un altre cop per esborrar el set.': 'Tap the bin again to delete the set.',
   'No reconec aquest acord. Escriu-lo en Do, per exemple Fm7 o D♭7.': 'I don\'t recognise this chord. Write it in C, for example Fm7 or D♭7.',
-  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Afinació real': 'Concert pitch', 'Instruments en Si♭': 'B♭ instruments', 'Instruments en Mi♭': 'E♭ instruments', 'Instruments en Fa': 'F instruments', 'afinació real: piano, guitarra, contrabaix, flauta, trombó': 'concert pitch: piano, guitar, bass, flute, trombone', 'trompeta, saxo tenor, saxo soprano, clarinet': 'trumpet, tenor sax, soprano sax, clarinet', 'saxo alt, saxo baríton': 'alto sax, baritone sax', 'trompa': 'French horn', 'Només canvien els noms dels acords. El so és el real.': 'Only the chord names change. The sound stays at concert pitch.', 'Transporta': 'Transpose', 'Do': 'C', 'Si♭': 'B♭', 'Mi♭': 'E♭', 'Fa': 'F', 'Hi ha una versió nova de JazzDojo.': 'A new version of JazzDojo is out.', 'Actualitza': 'Update', 'Refet.': 'Redone.',
+  'No hi ha res per desfer.': 'Nothing to undo.', 'No hi ha res per refer.': 'Nothing to redo.', 'Desfet.': 'Undone.', 'Afinació real': 'Concert pitch', 'Instruments en Si♭': 'B♭ instruments', 'Instruments en Mi♭': 'E♭ instruments', 'Instruments en Fa': 'F instruments', 'afinació real: piano, guitarra, contrabaix, flauta, trombó': 'concert pitch: piano, guitar, bass, flute, trombone', 'trompeta, saxo tenor, saxo soprano, clarinet': 'trumpet, tenor sax, soprano sax, clarinet', 'saxo alt, saxo baríton': 'alto sax, baritone sax', 'trompa': 'French horn', 'Només canvien els noms dels acords. El so és el real.': 'Only the chord names change. The sound stays at concert pitch.', 'Transporta': 'Transpose', 'Amaga els acords': 'Hide the chords', 'Mostra els acords': 'Show the chords', 'Do': 'C', 'Si♭': 'B♭', 'Mi♭': 'E♭', 'Fa': 'F', 'Hi ha una versió nova de JazzDojo.': 'A new version of JazzDojo is out.', 'Actualitza': 'Update', 'Refet.': 'Redone.',
   'cap': 'none', 'Dues substitucions per compàs': 'Two substitutions per bar', 'Importa': 'Import', 'Fitxer': 'File',
   'Enganxa l\'enllaç del set': 'Paste the set\'s link', 'Enllaç del set': 'Set link', 'Tria un fitxer': 'Choose a file', 'Comparteix': 'Share',
   'Mostra els graus amb les alteracions de l\'acord (♭3, ♭7…)': 'Show the degrees with the chord\'s accidentals (♭3, ♭7…)', 'Comença des d\'aquí': 'Start from here',

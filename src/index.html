@@ -260,7 +260,7 @@ html:not(.substi) .stage .subtools{display:none}
 .toast.warn{background:var(--warn);color:#17140F}
 
 /* stage */
-.stage{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.stage{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;display:flex;flex-direction:column;gap:20px;min-width:0}
 .stagehead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:26px}
 .flash{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);border-radius:999px;padding:3px 10px;opacity:0;transition:opacity .25s}
 .flash.on{opacity:1;transition:none}
@@ -294,6 +294,11 @@ html:not(.substi) .stage .subtools{display:none}
 .stagebtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .listen{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .helpbtn .ico{width:18px;height:18px}
+.helpbtn.icon{padding:8px 10px;background:transparent;color:var(--muted);border-color:var(--line)}
+.helpbtn.icon[aria-pressed="true"]{background:transparent;color:var(--muted);border-color:var(--line)}
+.helpbtn.icon .ico{width:22px;height:22px}
+.helpbtn.icon[aria-pressed="true"] .eyeon,.helpbtn.icon[aria-pressed="false"] .eyeoff{display:none}
+.helpbtn.icon[aria-pressed="false"]{color:var(--ink)}
 .durs{display:flex;gap:4px}
 .durs button{width:34px;height:36px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;color:var(--muted);padding:0}
 .durs button svg{width:17px;height:24px;fill:currentColor;display:block}
@@ -306,8 +311,39 @@ html:not(.substi) .stage .subtools{display:none}
 .chords.strip.vert .track{flex-direction:column;gap:4px}
 .chords.strip .c{transition:background .12s,border-color .12s}
 .chords .c{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
-.chords .c .n{font-size:clamp(24px,5.5vw,36px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chords .c .n{font-size:clamp(34px,8vw,56px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chords .c.cur{border-color:var(--accent);background:var(--accent-soft)}
+/* a quieter look: no boxes, the chord that sounds is big with a red line beside it, the next ones smaller and grey */
+.chords{align-items:baseline;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;justify-content:start;column-gap:22px}
+/* each chord keeps the same room whatever its name, so the row does not jump about at every change */
+.chords .c .n{min-width:3.3em}
+.chords.chick{grid-template-columns:none}
+@media (min-width:700px) and (min-height:521px){ .chords .c.cur .n{font-size:clamp(48px, 6.5vw, 68px)} .chords .c:not(.cur) .n{font-size:clamp(32px, 4.4vw, 46px)} }
+.chords .c{border:0;border-left:3px solid transparent;border-radius:0;background:none;padding:2px 12px}
+.chords .c.cur{background:none;border-left-color:var(--accent)}
+/* while it plays: the chord that is coming waits at the front, and is underlined on its first beat */
+.chords .c .n{text-decoration-line:underline;text-decoration-color:transparent;text-decoration-thickness:4px;text-underline-offset:8px;text-decoration-skip-ink:none;padding-bottom:10px}
+html.jdplaying .chords .c.cur.now .n{text-decoration-color:var(--accent);transition:text-decoration-color .12s ease-out}
+.chords .c[data-ci]:not(.cur):hover{border-left-color:var(--line)}
+.chords .c:not(.cur) .n{font-size:clamp(24px,6vw,38px)}
+@media (max-width:560px){ .chords{column-gap:4px;padding-right:22px} .chords .c{padding:2px 5px} .chords .c.cur .n{min-width:2.55em} .chords .c:not(.cur) .n{min-width:2.4em} .chords .c.cur .n{font-size:48px} .chords .c:not(.cur) .n{font-size:31px} }
+@media (orientation: portrait) and (max-width: 1100px){ .chords{justify-content:center} .rows .tiles{justify-content:center} .progress{justify-content:center} }
+@media (orientation: portrait) and (max-width: 1100px) and (min-height: 701px){
+  /* the big box stays on screen while you scroll down to the options: only its title goes up under the top bar */
+  html:not(.substi) .stage{position:sticky;top:calc(var(--toph, 0px) - var(--stagelift, 0px));z-index:6}
+  /* once it is pinned, a band of page colour round it, so nothing that scrolls under it shows at its edges */
+  html.stuck:not(.substi) .stage{box-shadow:0 0 0 16px var(--bg),0 8px 0 16px var(--bg)}
+  html:not(.substi) body .panel{border-top-left-radius:0;border-top-right-radius:0}
+  html:not(.substi) body .panel .tabs{border-radius:0}
+  html body .panel{position:relative;z-index:1}
+  html:not(.substi) body .panel .tabs{--tabtop:var(--pinned, 0px)}
+  html:not(.substi) body .panel .strtools{top:calc(var(--pinned, 0px) + var(--tabsh, 52px) + 6px)}
+  /* the eye is small, at the side, level with the chords */
+  .stagebtns{display:contents}
+  .helpbtn.icon .ico{width:18px;height:18px}
+  html:not(.substi) .stage{padding-bottom:22px}
+  .progress{justify-content:center}
+}
 .chords .c[data-ci]{cursor:pointer;transition:border-color .15s,background .15s}
 .chords .c[data-ci]:not(.cur):hover{border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
 .chords .c[data-ci]:focus-visible{outline:2px solid var(--accent)}
@@ -395,7 +431,7 @@ textarea{resize:vertical;min-height:76px;font-size:15px}
 html:not(.jdplaying) .score .cell.inrange{background:var(--hl)}
 html.jdplaying .score .cell.inrange::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--fs) * .16);background:var(--hl);pointer-events:none}
 .score .cell.bad{color:var(--warn)}
-.score .cell.playing{background:var(--hl);border-radius:0}
+.score .cell.playing{background:color-mix(in srgb, var(--accent) 24%, transparent);border-radius:0}
 /* edit mode: the chords look tappable; the one being changed is marked */
 .score.editing .cell:not(.slash):not(.sim){outline:1.5px dashed var(--line);outline-offset:-3px}
 .score.editing .cell.edcell{background:var(--accent-soft);outline:2px solid var(--accent)}
@@ -469,7 +505,7 @@ html:not(.loopoff) .reps{opacity:.45}
   .tempo #groupSel{flex:1;max-width:none}
 }
 
-/* phone turned sideways: a slim top bar with the exercise title, then the arpeggios (and the chord help beside them),
+/* phone turned sideways: a slim top bar with the exercise title, then the beat dots, the arpeggios and the chords,
    and the transport at the bottom */
 @media (orientation: landscape) and (max-height: 520px){
   body{padding-block:0 calc(70px + env(safe-area-inset-bottom, 0px))}
@@ -496,20 +532,18 @@ html:not(.loopoff) .reps{opacity:.45}
   .stagebtns{justify-content:center}
   .helpbtn{padding:5px 12px;font-size:14px}
   .stagebtns .listen{display:none}   /* no rhythm picker sideways */
-  /* the chord help sits to the right of the arpeggios, so both stay visible; the arpeggios keep their size and
-     stay centred up and down, they only make room to the left */
+  /* (trial) the beat dots on top, the arpeggios, and the chords in a row underneath */
   .stage{position:relative}
-  .stage:has(.help:not([hidden])){padding-right:calc(min(26vw, 230px) + 66px)}
-  .help{position:absolute;right:46px;top:50%;transform:translateY(-50%);width:min(26vw, 230px);background:none;border:0;padding:0;gap:2px;margin:0}
-  .chords{grid-template-columns:1fr;gap:2px;touch-action:pan-x}
-  .chords .c{border:0;background:none;padding:2px 10px;border-left:3px solid transparent;border-radius:0;display:block}
-  .chords .c.cur{background:none;border-left-color:var(--accent)}
-  .chords .c[data-ci]:not(.cur):hover{border-left-color:var(--line)}
+  .stage .progress{order:-1;justify-content:center;min-height:12px;margin-bottom:2px}
+  .rows .tiles,.rows.r2 .tiles{font-size:min(30vh, 12vw, calc(100cqi / var(--w, 3.74)))}
+  .help{justify-self:center;width:auto;min-width:min(70vw, 520px);background:none;border:0;padding:0 40px 0 0;gap:2px;margin:0}
+  .chords{justify-content:center;touch-action:pan-y}
   .chords .c .eyebrow{display:none}
   .chords .c .n{font-size:min(13vh, 46px);line-height:1.1}
   .chords .c:not(.cur) .n{font-size:min(9vh, 32px)}
-  .chords.strip .c{display:block}
   .helpfoot .chicken{display:none}
+  .stagebtns{display:contents}
+  .helpbtn.icon .ico{width:18px;height:18px}
   /* substitutions: the chart fills the width, with shorter bars */
   .subwrap{width:100%}
   .top .subtools{display:flex;gap:6px;flex:none}
@@ -537,6 +571,23 @@ html:not(.loopoff) .reps{opacity:.45}
   html.substi .score.subs{--fs:clamp(28px, 9vw, 42px);padding-left:calc(var(--fs) * .42)}
   html.substi .score.subs .cell{padding:0 2px}
 }
+
+/* the arpeggios and the chords sit close together, so there is more room under them; the eye is small, in the corner */
+html:not(.substi) .stage{gap:8px}
+html:not(.substi) .stage .progress{min-height:12px}
+.stagebtns{display:contents}
+#help{position:relative}
+.helpbtn.icon{position:absolute;right:0;top:0;padding:5px 6px;z-index:2}
+#help.off{min-height:32px}
+#help.off .chords,#help.off .helpfoot{display:none}
+.helpbtn.icon .ico{width:18px;height:18px}
+/* short phones held upright (iPhone SE…): the options slide in from the side, over the page */
+@media (orientation: portrait) and (max-height: 700px){
+  html:not(.substi) .rows .tiles{font-size:calc(100cqi / var(--w, 3.74))}
+}
+@media (max-width:340px){ .chords .c.cur .n{font-size:40px} .chords .c:not(.cur) .n{font-size:26px} }
+@media (max-width:380px){ .chords .c.cur .n{min-width:2.35em} .chords .c:not(.cur) .n{min-width:2.2em} .chords .c{padding:2px 4px} }
+
 
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(8,6,4,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
@@ -569,7 +620,7 @@ html:not(.loopoff) .reps{opacity:.45}
 .moremenu .mlbl,.tpmenu .mlbl{font-size:12px;color:var(--muted);font-weight:600;padding:6px 12px 2px}
 @media (max-width:560px){ .morewrap{display:block} #bugBtn,#howBtn,.langwrap,#themeBtn{display:none!important} }
 /* (touch screens) no key hints */
-@media (hover:none) and (pointer:coarse), (max-width:560px), (orientation: landscape) and (max-height: 520px){ .helpbtn kbd{display:none} }
+@media (hover:none) and (pointer:coarse), (any-pointer:coarse), (max-width:1100px) and (orientation: portrait), (max-width:560px), (orientation: landscape) and (max-height: 520px){ .helpbtn kbd{display:none} }
 /* the help button asks to be tapped the first time you open each mode */
 @keyframes nudge{0%,100%{transform:none}15%{transform:rotate(-12deg) scale(1.08)}30%{transform:rotate(10deg) scale(1.08)}45%{transform:rotate(-8deg) scale(1.05)}60%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
 #howBtn.nudge,#moreBtn.nudge{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);animation:nudge 1s ease-in-out .6s 3}
@@ -593,20 +644,33 @@ html:not(.loopoff) .reps{opacity:.45}
   .optstab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .28s ease}
   html.optsopen .optstab svg{transform:rotate(180deg)}
 }
+/* phone sideways with the options open: a narrower drawer, its tab at the bottom, and the arpeggios move left to stay whole */
+@media (orientation: landscape) and (max-height: 520px){
+  html .panel{width:min(42vw, 330px);top:calc(var(--toph, 0px) + 4px);bottom:calc(var(--transh, 70px) + 4px);border-radius:14px 0 0 14px}
+  html .panel .tabs button{padding-block:8px}
+  html .panel .pane{padding:10px 12px;gap:10px}
+  html .panel .field{gap:6px}
+  html.optsopen .optstab{right:min(42vw, 330px);top:auto;bottom:calc(var(--transh, 70px) + 8px);transform:none;height:44px;width:30px}
+  html.optsopen .stage{padding-right:calc(min(42vw, 330px) + 8px)}
+  html.optsopen .stage .help{display:none}
+}
 @media (max-width:919px) and (prefers-reduced-motion: reduce), (orientation: landscape) and (max-height: 520px) and (prefers-reduced-motion: reduce){ .panel,.optstab,.optstab svg{transition:none} }
-/* tablets held upright: the options slide up from the bottom, above the transport; a tab in the middle opens them */
-@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px){
+/* phones and tablets held upright: the options open under the big box, in the page, from a tab on its bottom edge,
+   so they never cover the arpeggios; the arpeggios are centred */
+@media (orientation: portrait) and (max-width: 1100px) and (min-height: 701px){
   .layout{grid-template-columns:1fr}
-  html .panel{position:fixed;top:auto;left:16px;right:16px;width:auto;bottom:calc(var(--transh, 150px) + 10px);height:min(50vh, 560px);max-height:none;
-    border-radius:18px;border:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.18);transform:translateY(calc(100% + var(--transh, 150px) + 20px))}
-  html.optsopen .panel{transform:none}
+  .rows .tiles{justify-content:center}
+  .stagebtns{justify-content:center}
+  html .panel{position:static;transform:none;visibility:visible;transition:none;display:none;width:auto;height:auto;max-height:none;overflow:visible;
+    top:auto;bottom:auto;left:auto;right:auto;border-radius:18px;border:1px solid var(--line);box-shadow:none;margin-top:-6px}
+  html.optsopen .panel{display:block}
   html .panel .subform{flex-wrap:nowrap}
   html .panel .subform > button{flex:none;height:auto}
-  html .optstab{top:auto;right:auto;left:50%;bottom:var(--transh, 150px);transform:translateX(-50%);width:72px;height:30px;
-    border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 -4px 14px rgba(0,0,0,.12);transition:bottom .28s ease}
-  html.optsopen .optstab{right:auto;bottom:calc(var(--transh, 150px) + 10px + min(50vh, 560px))}
-  html .optstab svg{transform:rotate(90deg)}
-  html.optsopen .optstab svg{transform:rotate(-90deg)}
+  html .optstab{position:relative;z-index:5;top:auto;bottom:auto;left:auto;right:auto;transform:none;justify-self:center;margin-top:-17px;
+    width:64px;height:24px;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;box-shadow:0 4px 10px rgba(0,0,0,.08);transition:none}
+  html.optsopen .optstab{right:auto}
+  html .optstab svg{transform:rotate(-90deg)}
+  html.optsopen .optstab svg{transform:rotate(90deg)}
 }
 .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 18px;font-weight:700}
 .secondary{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-weight:600}
@@ -651,14 +715,11 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     <div class="subwrap" id="subWrap"><div class="score subs" id="subGrid"></div></div>
     <div id="progress" class="progress" aria-hidden="true"></div>
     <div class="stagebtns">
-      <button class="helpbtn" id="helpBtn" aria-pressed="false">Mostra l'acord <kbd>A</kbd></button>
-      <div class="listen">
-        <div class="durs" id="durSeg" role="group" aria-label="Escolta l'arpegi"></div>
-      </div>
     </div>
-    <div class="help" id="help" hidden>
+    <div class="help" id="help">
+      <button class="helpbtn icon" id="helpBtn" aria-pressed="true" aria-label="Amaga els acords" title="Amaga els acords (A)"><svg class="ico eyeoff" viewBox="0 0 24 24"><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg><svg class="ico eyeon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <div class="chords" id="chordView"></div>
-      <div class="helpfoot"><div class="where" id="whereLbl" hidden></div><label class="chicken"><input type="checkbox" id="chickenChk"> Chicken mode</label></div>
+      <div class="helpfoot"><div class="where" id="whereLbl" hidden></div></div>
     </div>
   </section>
 
@@ -697,6 +758,9 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
       <div class="field" id="leadField">
         <div class="row"><span class="lbl grow">Antelació de l'arpegi nou (temps)</span>
           <div class="stepper"><button id="leadMinus" aria-label="Menys antelació">−</button><output id="leadOut">1</output><button id="leadPlus" aria-label="Més antelació">+</button></div></div></div>
+      <div class="field"><div class="row"><span class="lbl grow">Escolta l'arpegi</span>
+        <div class="listen"><div class="durs" id="durSeg" role="group" aria-label="Escolta l'arpegi"></div></div></div></div>
+      <div class="field"><label class="chicken"><input type="checkbox" id="chickenChk"> Chicken mode</label></div>
     </div>
 
     <div class="pane" id="pane-sub" hidden>
@@ -851,7 +915,7 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
         <li>Tria un exercici a «Exercicis». També en pots importar d'iReal Pro, escriure els acords o crear-ne per cicles.</li>
         <li>Prem ▶. Després del compte d'entrada sona la banda: baix, bateria i harmonia.</li>
         <li>Toca els graus que surten a la pantalla, per exemple 5 3 9 7 1, sobre l'acord que sona. El número vermell és la primera nota.</li>
-        <li>Si et perds, prem «Mostra l'acord». Amb el Chicken mode també hi veus les notes.</li>
+        <li>Els acords surten sota els números. Amb l'ull els pots amagar.</li>
         <li>A Arpegis tries quins graus surten i quan canvien. A Mix, l'estil, els instruments, el volum i el compte d'entrada.</li>
         <li>A Acords tens la partitura: toca un acord i el botó ▶ que hi apareix per començar des d'allà, o mantén-lo premut i arrossega per fer un bucle.</li>
       </ol>

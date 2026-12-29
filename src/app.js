@@ -176,7 +176,7 @@ const saveLib = () => store.set('jd.library', library);
 /* ---------------- runtime state ---------------- */
 let song = null;      // library entry
 let seq = null;       // Sequencer for the laid-out song
-const UI = { start: 0, range: null, loop: 'off', help: false, sel: null, edit: false };
+const UI = { start: 0, range: null, loop: 'off', help: true, sel: null, edit: false };
 const audio = new AudioEngine('samples/');
 const groove = new Groove();
 const P = { playing: false, paused: false, next: 0, timer: null, vis: [], k: 0, nextK: 1, disp: 0, revealed: true, slotChord: {}, bar: null, endAt: 0 };
@@ -623,19 +623,23 @@ function restAll() {
 }
 function renderHelp() {
   if (!UI.help || !seq || $('chordView').classList.contains('strip')) return;   // (not while it is being dragged)
-  const up = P.up || seq.upcoming(seq.startIndex(UI.start));
+  let up = P.up || seq.upcoming(seq.startIndex(UI.start));
+  // once the digits show the next arpeggio (the anticipation), its chord moves to the front straight away; it is
+  // underlined when it really starts sounding, on its first beat
+  const pend = !!(P.upcoming && P.upChord && up[1] != null && up[1] >= 0);
+  if (pend) { const l = up[up.length - 1]; up = [...up.slice(1), l == null || l < 0 ? -1 : seq.nextIdx(l)]; }
   $('chickenChk').checked = !!S.chicken;
   $('chordView').classList.toggle('chick', !!S.chicken);
   // the highlight goes with the digits: once they show the next arpeggio (the anticipation), the next chord lights up
   // where it is; on its first beat the row moves on and it becomes the first one
-  const hi = P.upcoming && P.upChord && up[1] != null && up[1] >= 0 ? 1 : 0;
+  const hi = 0;
   $('chordView').innerHTML = up.map((ix, j) => {
     if (ix == null || ix < 0) return `<div class="c"><div class="n">—</div></div>`;
     const ev = seq.E[ix];
     // "chicken mode": also spell out the notes of the arpeggio on screen
     const shown = S.transp ? parseChord(tp(ev.label)) || ev.chord : ev.chord;
     const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(shown, d, arpOpts())).join(' ') : '';
-    return `<div class="c ${j === hi ? 'cur' : ''}" data-ci="${ix}" data-cj="${j}" role="button" tabindex="0" title="Comença des d'aquí"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
+    return `<div class="c ${j === hi ? 'cur' + (pend ? ' pend' : ' now') : ''}" data-ci="${ix}" data-cj="${j}" role="button" tabindex="0" title="Comença des d'aquí"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
   }).join('');
 }
 /** A chord name for the chord help: the tensions smaller than the root and the 7th; the half-diminished circle from the chart font. */
@@ -835,7 +839,7 @@ function applyTheme() {
   if (meta) meta.content = effTheme() === 'light' ? '#EFEAE0' : '#17140F';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
-function renderAll() { renderListen(); renderSubPane(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('help').hidden = !UI.help; renderHelp(); }
+function renderAll() { renderListen(); renderSubPane(); renderHead(); renderTempo(); renderLoop(); renderGrid(); renderArpPane(); renderSoPane(); $('help').classList.toggle('off', !UI.help); renderHelp(); }
 
 /* ---------------- arpeggio settings changes ---------------- */
 function arpsChanged() {
@@ -896,7 +900,12 @@ $('tPlus').onclick = () => setTempo(tempo() + 1);
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 })();
 $('tempoRange').oninput = e => setTempo(+e.target.value);
-function toggleHelp() { UI.help = !UI.help; $('helpBtn').setAttribute('aria-pressed', String(UI.help)); $('help').hidden = !UI.help; renderHelp(); }
+function paintHelpBtn() {
+  const b = $('helpBtn'), t = UI.help ? 'Amaga els acords' : 'Mostra els acords';
+  b.setAttribute('aria-pressed', String(UI.help)); b.setAttribute('aria-label', t); b.title = t + ' (A)';
+}
+function toggleHelp() { UI.help = !UI.help; paintHelpBtn(); $('help').classList.toggle('off', !UI.help); renderHelp(); }
+paintHelpBtn();
 $('helpBtn').onclick = toggleHelp;
 $('chickenChk').onchange = e => { S.chicken = e.target.checked; saveS(); renderHelp(); };
 $('themeBtn').onclick = () => { S.theme = effTheme() === 'dark' ? 'light' : 'dark'; saveS(); applyTheme(); };
@@ -1993,6 +2002,35 @@ startI18n(LANG);
   };
   document.addEventListener('click', e => { if (!e.target.closest('.morewrap')) moreOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') moreOpen(false); });
+}
+/* Held upright (phones, tablets): the options tab hangs from the bottom edge of the big box and the options open under it. */
+{
+  const pq = window.matchMedia('(orientation: portrait) and (max-width: 1100px) and (min-height: 701px)');
+  const placeTab = () => {
+    const tab = $('optsTab'), stage = document.querySelector('.stage');
+    if (pq.matches) { if (tab.previousElementSibling !== stage) stage.after(tab); }
+    else if (tab.parentElement !== document.body) document.body.append(tab);
+  };
+  placeTab();
+  (pq.addEventListener ? pq.addEventListener('change', placeTab) : pq.addListener(placeTab));
+  // how far the big box may go up under the top bar while it stays put: just its title, never the arpeggios
+  const lift = () => {
+    const st = document.querySelector('.stage'), rows = $('rows');
+    const v = pq.matches && !document.documentElement.classList.contains('substi') ? Math.max(0, rows.offsetTop - 10) : 0;
+    st.style.setProperty('--stagelift', v + 'px');
+    const toph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    document.documentElement.style.setProperty('--pinned', (pq.matches ? toph + st.offsetHeight - v + 18 : 0) + 'px');
+  };
+  lift(); window.addEventListener('resize', lift);
+  // "stuck": the big box has reached its pinned place while the page scrolls
+  const stuck = () => {
+    const st = document.querySelector('.stage');
+    const on = pq.matches && window.scrollY > 0 && st.getBoundingClientRect().top <= parseFloat(getComputedStyle(st).top) + 0.5;
+    document.documentElement.classList.toggle('stuck', on);
+  };
+  window.addEventListener('scroll', stuck, { passive: true }); stuck();
+  new MutationObserver(lift).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  if (window.ResizeObserver) new ResizeObserver(lift).observe(document.querySelector('.stage'));
 }
 /* Phone turned sideways: the exercise title (and, in substi, the sets button) move up into the top bar. */
 {
