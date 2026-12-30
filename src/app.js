@@ -2234,8 +2234,8 @@ function openSharedEx(code) {
     const on = pq.matches && window.scrollY > 0 && top <= parseFloat(getComputedStyle(st).top) + 0.5;
     document.documentElement.classList.toggle('stuck', on);
     // how much of the box is under the top bar: its round top corners are drawn at that edge, all the way through any scroll
-    const toph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
-    const cut = pq.matches ? Math.max(0, toph - top) : 0;
+    const barB = document.querySelector('header.top').getBoundingClientRect().bottom;   // where the top bar really ends now
+    const cut = pq.matches ? Math.min(st.offsetHeight, Math.max(0, barB - top)) : 0;
     st.style.setProperty('--cut', cut + 'px');
     document.documentElement.classList.toggle('cut', cut > 0.5);
   };

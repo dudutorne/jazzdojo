@@ -28,6 +28,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{min-height:100%}
+/* no rubber-band bounce at the ends of the page: on the iPhone it shoved the pinned box and its edges out of place */
+html,body{overscroll-behavior-y:none}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.4;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
   padding-block:0 calc(104px + env(safe-area-inset-bottom, 0px));-webkit-tap-highlight-color:transparent}   /* the top bar already keeps clear of the status bar */
@@ -41,7 +43,7 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 
 /* header */
 /* the top bar stays put while the page scrolls; its background reaches the window edges without adding lines */
-.top{display:flex;align-items:center;gap:10px;padding-block:max(14px, env(safe-area-inset-top, 0px)) 12px;max-width:1200px;margin:0 auto;position:sticky;top:0;z-index:18;background:var(--bg)}
+.top{display:flex;align-items:center;gap:10px;padding-block:max(14px, calc(env(safe-area-inset-top, 0px) * 1.75)) 12px;max-width:1200px;margin:0 auto;position:sticky;top:0;z-index:18;background:var(--bg)}
 .top::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:var(--bg);z-index:-1}
 .brand{display:flex;align-items:center;gap:8px;color:var(--ink);flex:none}
 .brand .mark{width:34px;height:34px}
