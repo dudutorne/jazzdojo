@@ -43,7 +43,7 @@ svg.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stro
 
 /* header */
 /* the top bar stays put while the page scrolls; its background reaches the window edges without adding lines */
-.top{display:flex;align-items:center;gap:10px;padding-block:max(14px, calc(env(safe-area-inset-top, 0px) * 1.31)) 12px;max-width:1200px;margin:0 auto;position:sticky;top:0;z-index:18;background:var(--bg)}
+.top{display:flex;align-items:center;gap:10px;padding-block:max(14px, calc(env(safe-area-inset-top, 0px) * 1.1)) 12px;max-width:1200px;margin:0 auto;position:sticky;top:0;z-index:18;background:var(--bg)}
 .top::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:var(--bg);z-index:-1}
 .brand{display:flex;align-items:center;gap:8px;color:var(--ink);flex:none}
 .brand .mark{width:34px;height:34px}
@@ -533,11 +533,15 @@ html:not(.loopoff) .reps{opacity:.45}
 @media (max-width:640px){ .loopbtn .st{display:inline} .tempo input[type=range],.tempo .u,.loopbtn .lt{display:none} .tbtn{width:44px;height:44px} .play{width:58px;height:58px} }
 @media (max-width:480px){
   body{padding-bottom:calc(168px + env(safe-area-inset-bottom, 0px))}
-  .tin{flex-wrap:wrap;row-gap:8px;justify-content:space-between}
-  .tempo{margin-left:0;width:100%;order:-1}
-  .tempo input[type=range]{display:block;flex:1;width:auto;min-width:0}
-  .tempo:has(#groupSel:not([hidden])) input[type=range]{display:none}
-  .tempo #groupSel{flex:1;max-width:none}
+  /* no tempo slider on phones: the tempo and the laps share the first row, the transport buttons the second */
+  .tin{display:grid;grid-template-columns:repeat(4,1fr);grid-template-areas:"tempo tempo reps reps" "b1 b2 b3 b4";gap:10px 8px;align-items:center;justify-items:center}
+  .tempo{grid-area:tempo;margin-left:0;justify-self:stretch}
+  .tempo input[type=range],.tempo .meter{display:none}
+  .tempo .stepper{flex:1;justify-content:space-between;border-radius:999px;height:48px}
+  .tempo .stepper output{flex:1}
+  .reps{grid-area:reps;justify-self:stretch;justify-content:space-between;height:48px}
+  .reps button{height:46px;width:40px}
+  #restartBtn{grid-area:b1} #stopBtn{grid-area:b2} #playBtn{grid-area:b3} #loopBtn{grid-area:b4}
 }
 
 /* phone turned sideways: a slim top bar with the exercise title, then the beat dots, the arpeggios and the chords,
