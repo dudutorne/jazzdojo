@@ -8,6 +8,7 @@ import { METERS, GROUPINGS, groupsOf, meterGrid, groupLabel } from './meter.js';
 import { AudioEngine } from './audio.js';
 import { getLang, setLang, startI18n, LANGS, LANG_NAMES } from './i18n.js';
 import { Soloist } from './solo.js';
+import { LOG_KEY, normLog, addTime, streak, lastDays, total, topExercises, calendar, mergeLogs, dayKey } from './log.js';
 import { SUB_TYPES, SUB_DIRS, SUB_DEGREES, SUB_WHERE, normRule, ruleShifts, ruleName, doAsInterval, findRoles, substitute, subCandidates, pickSubs, randomRules, whereList, whereOf, whereName } from './subs.js';
 
 const $ = id => document.getElementById(id);
@@ -176,7 +177,7 @@ const saveLib = () => store.set('jd.library', library);
 /* ---------------- runtime state ---------------- */
 let song = null;      // library entry
 let seq = null;       // Sequencer for the laid-out song
-const UI = { start: 0, range: null, loop: 'off', help: true, sel: null, edit: false };
+const UI = { start: 0, range: null, loop: 'off', help: true, hl: 0, sel: null, edit: false };   // hl: 0 all chords, 1 every other one blurred, 2 none
 const audio = new AudioEngine('samples/');
 const groove = new Groove();
 const P = { playing: false, paused: false, next: 0, timer: null, vis: [], k: 0, nextK: 1, disp: 0, revealed: true, slotChord: {}, bar: null, endAt: 0 };
@@ -639,7 +640,7 @@ function renderHelp() {
     // "chicken mode": also spell out the notes of the arpeggio on screen
     const shown = S.transp ? parseChord(tp(ev.label)) || ev.chord : ev.chord;
     const notes = S.chicken && j === hi && ev.chord ? arpAt(P.upcoming ? P.nextK : P.k).map(d => spellDegree(shown, d, arpOpts())).join(' ') : '';
-    return `<div class="c ${j === hi ? 'cur' + (pend ? ' pend' : ' now') : ''}" data-ci="${ix}" data-cj="${j}" role="button" tabindex="0" title="Comença des d'aquí"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
+    return `<div class="c ${j === hi ? 'cur' + (pend ? ' pend' : ' now') : ''}${UI.hl === 1 && ix % 2 ? ' bl' : ''}" data-ci="${ix}" data-cj="${j}" role="button" tabindex="0" title="Comença des d'aquí"><div class="n">${helpName(ev.label)}</div>${notes ? `<div class="notes">${notes}</div>` : ''}</div>`;
   }).join('');
 }
 /** A chord name for the chord help: the tensions smaller than the root and the 7th; the half-diminished circle from the chart font. */
@@ -900,11 +901,18 @@ $('tPlus').onclick = () => setTempo(tempo() + 1);
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 })();
 $('tempoRange').oninput = e => setTempo(+e.target.value);
+const HL_NEXT = ['Esborrona la meitat dels acords', 'Amaga els acords', 'Mostra els acords'];
 function paintHelpBtn() {
-  const b = $('helpBtn'), t = UI.help ? 'Amaga els acords' : 'Mostra els acords';
+  const b = $('helpBtn'), t = HL_NEXT[UI.hl];
+  b.dataset.hl = String(UI.hl);
   b.setAttribute('aria-pressed', String(UI.help)); b.setAttribute('aria-label', t); b.title = t + ' (A)';
 }
-function toggleHelp() { UI.help = !UI.help; paintHelpBtn(); $('help').classList.toggle('off', !UI.help); renderHelp(); }
+/** The eye: all the chords → every other chord blurred (to make you remember it) → no chords → all again. */
+function toggleHelp() {
+  UI.hl = (UI.hl + 1) % 3; UI.help = UI.hl < 2;
+  paintHelpBtn(); $('help').classList.toggle('off', !UI.help); renderHelp();
+  track('ull-' + UI.hl);
+}
 paintHelpBtn();
 $('helpBtn').onclick = toggleHelp;
 $('chickenChk').onchange = e => { S.chicken = e.target.checked; saveS(); renderHelp(); };
@@ -922,7 +930,7 @@ function applyMode(animate) {
   const sub = S.mode === 'substi';
   document.documentElement.classList.toggle('substi', sub);
   // the count-in dots: over the first line of the substi chart, or back in their place on the stage
-  if (sub) $('subWrap').prepend($('progress')); else $('rows').after($('progress'));
+  if (sub) $('subWrap').prepend($('progress')); else $('help').after($('progress'));   // under the chords
   $('modeSw').setAttribute('aria-checked', String(sub));
   $('modeLbl').textContent = sub ? 'substitucions' : 'digitacions';
   if (animate) {
@@ -1517,10 +1525,10 @@ $('chordView').onclick = e => {
   let d = null;
   const card = (ix, w, vert) => {
     if (ix == null || ix < 0) return `<div class="c" style="${vert ? 'height' : 'width'}:${w}px"><div class="n">—</div></div>`;
-    return `<div class="c" data-si="${ix}" style="${vert ? 'height' : 'width'}:${w}px;flex:none"><div class="n">${helpName(seq.E[ix].label)}</div></div>`;
+    return `<div class="c${UI.hl === 1 && ix % 2 ? ' bl' : ''}" data-si="${ix}" style="${vert ? 'height' : 'width'}:${w}px;flex:none"><div class="n">${helpName(seq.E[ix].label)}</div></div>`;
   };
   const place = () => {
-    const off = d.prev.length * d.size + d.delta;
+    const off = d.prev.length * d.size + d.delta - d.base;   // base: where the first chord already was, so nothing jumps
     d.track.style.transform = d.vert ? `translateY(${-off}px)` : `translateX(${-off}px)`;
     const k = Math.round(d.delta / d.size) + d.prev.length;   // the card on the left (or on top) is lit
     d.track.querySelectorAll('.c').forEach((c, j) => c.classList.toggle('cur', j === k));
@@ -1531,7 +1539,8 @@ $('chordView').onclick = e => {
     if (!a || !b) return;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), vert = rb.top >= ra.bottom - 2;
     const size = vert ? rb.top - ra.top : rb.left - ra.left, cardW = vert ? rb.height : rb.width;
-    d = { x: e.clientX, y: e.clientY, vert, size, cardW, from: (P.up || seq.upcoming(seq.startIndex(UI.start)))[0], delta: 0, moved: false, id: e.pointerId, box: cv.getBoundingClientRect() };
+    const rc = cv.getBoundingClientRect(), base = vert ? ra.top - rc.top : ra.left - rc.left;
+    d = { x: e.clientX, y: e.clientY, vert, size, cardW, base, from: (P.up || seq.upcoming(seq.startIndex(UI.start)))[0], delta: 0, moved: false, id: e.pointerId, box: cv.getBoundingClientRect() };
   });
   cv.addEventListener('pointermove', e => {
     if (!d || e.pointerId !== d.id) return;
@@ -1547,6 +1556,8 @@ $('chordView').onclick = e => {
       cv.classList.add('strip', d.vert ? 'vert' : 'horiz');
       cv.innerHTML = `<div class="track">${[...d.prev, ...d.next].map(ix => card(ix, d.cardW, d.vert)).join('')}</div>`;
       d.track = cv.firstChild;
+      d.track.style.gap = Math.max(0, d.size - d.cardW) + 'px';   // the same spacing as the chords at rest
+      d.track.style.transition = 'none';
     }
     d.delta = Math.max(-d.prev.length * d.size, Math.min((d.next.length - 1) * d.size, delta));
     place();
@@ -1560,12 +1571,12 @@ $('chordView').onclick = e => {
     const first = n >= 0 ? was.next[n] : was.prev[was.prev.length + n];
     // snap smoothly to the chord, then it becomes the start
     was.delta = n * was.size;
-    was.track.style.transition = 'transform .18s ease-out';
+    was.track.style.transition = 'transform .32s cubic-bezier(.2,.8,.25,1)';
     d = was; place(); d = null;
     setTimeout(() => {
       cv.classList.remove('strip', 'vert', 'horiz'); cv.style.height = '';
       if (first != null && first !== was.from) pickChord(first, n > 0 ? n : 0); else renderHelp();
-    }, 190);
+    }, 340);
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
@@ -1595,8 +1606,12 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select') || !$('libSheet').hidden || !$('editSheet').hidden) return;
+  if (e.key === 'Escape' && document.documentElement.classList.contains('scene')) { setScene(false); return; }
   if (e.code === 'Space') { e.preventDefault(); play(); }
   else if (e.key === 'Escape') stopToStart();
+  else if ((e.key === 'f' || e.key === 'F') && S.mode !== 'substi' && !e.metaKey && !e.ctrlKey) setScene(!document.documentElement.classList.contains('scene'));
+  else if (e.key === 'ArrowRight' && !P.playing) { e.preventDefault(); swipeChord(1); }
+  else if (e.key === 'ArrowLeft' && !P.playing) { e.preventDefault(); swipeChord(-1); }
   else if (e.key === 'a' || e.key === 'A') { if (S.mode === 'substi') $('subHideBtn').click(); else toggleHelp(); }
   else if (e.key === 'r' || e.key === 'R') restart();
   else if (e.key === 'e' || e.key === 'E') setEditMode(!UI.edit);
@@ -1702,10 +1717,40 @@ let toastT = 0;
 /* Phones and tablets: the options are a drawer on the right. The tab on the edge opens and closes it, and a swipe to
    the right on it closes it too. */
 {
+  const PQ = '(orientation: portrait) and (max-width: 1100px) and (min-height: 701px)';
+  const D = 300; // the tab, its arrow and the page scroll all take this long
+  let anim = 0, closeT = 0;
+  const scrollTo = (y, done) => {
+    cancelAnimationFrame(anim);
+    const y0 = window.scrollY, dy = y - y0;
+    if (Math.abs(dy) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, y); if (done) done(); return; }
+    const t0 = performance.now(), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / D);
+      window.scrollTo(0, y0 + dy * ease(t));
+      if (t < 1) anim = requestAnimationFrame(step); else if (done) done();
+    };
+    anim = requestAnimationFrame(step);
+  };
   const setOpts = open => {
-    document.documentElement.classList.toggle('optsopen', open);
+    const html = document.documentElement, up = matchMedia(PQ).matches;
     $('optsTab').setAttribute('aria-expanded', String(open));
     $('optsTab').setAttribute('aria-label', open ? 'Amaga les opcions' : 'Mostra les opcions');
+    clearTimeout(closeT);
+    if (open) { html.classList.remove('optsclosing'); html.classList.add('optsopen', 'optsflip'); }
+    else if (up && html.classList.contains('optsopen')) {
+      // closing: the options slide down out of sight under the big box, which stays where it is; only what is under the tab bar shows while they go
+      const pn = document.querySelector('.panel'), tb = pn.querySelector('.tabs');
+      const off = Math.max(0, tb.getBoundingClientRect().top - pn.getBoundingClientRect().top);
+      pn.style.clipPath = 'inset(' + off + 'px 0 0 0 round 18px 18px 0 0)';
+      html.classList.add('optsclosing');
+      closeT = setTimeout(() => {
+        pn.style.clipPath = '';
+        if ($('optsTab').getAttribute('aria-expanded') === 'true') return;
+        html.classList.remove('optsopen', 'optsclosing', 'optsflip');
+        window.scrollTo(0, 0);
+      }, D);
+    } else html.classList.remove('optsopen', 'optsclosing', 'optsflip');
   };
   $('optsTab').onclick = () => setOpts(!document.documentElement.classList.contains('optsopen'));
   const panel = document.querySelector('.panel');
@@ -1725,7 +1770,7 @@ let toastT = 0;
   const even = () => {
     if (busy) return; busy = true;
     stage.style.minHeight = panel.style.minHeight = '';
-    const wide = window.matchMedia('(min-width:920px)').matches;
+    const wide = window.matchMedia('(min-width:920px)').matches && !window.matchMedia('(orientation: portrait) and (max-width: 1100px) and (min-height: 701px)').matches;
     if (wide && !$('pane-arp').hidden) {
       const h = Math.max(stage.offsetHeight, panel.offsetHeight);
       stage.style.minHeight = panel.style.minHeight = h + 'px';
@@ -1986,9 +2031,14 @@ startI18n(LANG);
 }
 /* Phones: language, theme and the bug form in one «⋯» menu. */
 {
-  const items = () => `<div class="mlbl">Idioma</div>`
+  // phones: everything; tablets keep the rest in the top bar, so the menu only has the log and sharing
+  const extra = () => `<button role="menuitem" data-act="log">Registre d'estudi</button>`
+    + (S.mode !== 'substi' ? `<button role="menuitem" data-act="share">Comparteix l'exercici</button>` : '');
+  const items = () => !matchMedia('(max-width:560px), (orientation: landscape) and (max-height: 520px)').matches ? extra() : `<div class="mlbl">Idioma</div>`
     + LANGS.map(l => `<button role="menuitemradio" data-lang="${l}" lang="${l}" aria-checked="${l === LANG}" translate="no">${LANG_NAMES[l]}</button>`).join('')
-    + `<div class="sep"></div><button role="menuitem" data-act="how">Com funciona?</button><button role="menuitem" data-act="theme">${effTheme() === 'dark' ? 'Tema clar' : 'Tema fosc'}</button>`
+    + `<div class="sep"></div><button role="menuitem" data-act="log">Registre d'estudi</button>`
+    + (S.mode !== 'substi' ? `<button role="menuitem" data-act="share">Comparteix l'exercici</button>` : '')
+    + `<button role="menuitem" data-act="how">Com funciona?</button><button role="menuitem" data-act="theme">${effTheme() === 'dark' ? 'Tema clar' : 'Tema fosc'}</button>`
     + `<button role="menuitem" data-act="bug">Has trobat un bug?</button>`;
   const moreOpen = open => { if (open) $('moreMenu').innerHTML = items(); $('moreMenu').hidden = !open; $('moreBtn').setAttribute('aria-expanded', String(open)); };
   $('moreBtn').onclick = e => { e.stopPropagation(); moreOpen($('moreMenu').hidden); };
@@ -1999,16 +2049,165 @@ startI18n(LANG);
     else if (b.dataset.act === 'theme') $('themeBtn').click();
     else if (b.dataset.act === 'bug') $('bugBtn').click();
     else if (b.dataset.act === 'how') $('howBtn').click();
+    else if (b.dataset.act === 'log') openLog();
+    else if (b.dataset.act === 'share') shareEx();
   };
   document.addEventListener('click', e => { if (!e.target.closest('.morewrap')) moreOpen(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') moreOpen(false); });
+}
+/* ---------------- gestures on the digits ----------------
+   At rest a swipe to the left goes on to the next chord (it becomes the start, with its arpeggio), to the right back to the
+   previous one; a double tap plays or pauses, wherever you are (also in stage mode). */
+function swipeChord(dir) {
+  if (!seq || S.mode === 'substi') return;
+  if (P.playing) { toast('Atura la música per canviar d\'acord.'); return; }
+  const cur = seq.startIndex(UI.start), [a, b] = seq.region();
+  const n = dir > 0 ? (cur >= b ? a : cur + 1) : (cur <= a ? b : cur - 1);
+  if (n === cur) return;
+  pickChord(n, dir > 0 ? 1 : 0);
+  const r = $('rows'); r.classList.remove('swl', 'swr'); void r.offsetWidth; r.classList.add(dir > 0 ? 'swl' : 'swr');
+  track('gest-llisca');
+}
+{
+  const rows = $('rows');
+  let g = null, lastTap = 0;
+  rows.addEventListener('pointerdown', e => { if (e.button) return; g = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  rows.addEventListener('pointercancel', () => { g = null; });
+  rows.addEventListener('pointerup', e => {
+    if (!g) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = performance.now() - g.t; g = null;
+    if (Math.abs(dx) > 45 && Math.abs(dy) < Math.abs(dx) * 0.6 && dt < 800) { lastTap = 0; swipeChord(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && dt < 400) {
+      const now = performance.now();
+      if (now - lastTap < 340) { lastTap = 0; if (S.mode !== 'substi') { play(); track('gest-doble-toc'); } } else lastTap = now;
+    }
+  });
+}
+/* ---------------- stage mode: only the digits and the chords, full screen ---------------- */
+let sceneFS = false;
+function setScene(on) {
+  const h = document.documentElement;
+  if (on === h.classList.contains('scene')) return;
+  h.classList.toggle('scene', on);
+  if (on) {
+    track('escenari');
+    const el = h;
+    if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => { sceneFS = true; }).catch(() => {});
+    if (!S.sceneSeen) { S.sceneSeen = true; saveS(); }
+    toast('Doble toc al digitat: toca o fa pausa. Llisca: canvia d\'acord. ✕ o Esc per sortir.', false, 4500);
+  } else if (document.fullscreenElement && sceneFS) { sceneFS = false; document.exitFullscreen().catch(() => {}); }
+  window.dispatchEvent(new Event('resize'));
+}
+$('sceneBtn').onclick = () => setScene(true);
+$('sceneX').onclick = () => setScene(false);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && sceneFS) { sceneFS = false; setScene(false); } });
+
+/* ---------------- practice log ----------------
+   Every few seconds of music adds to today's time and to the exercise's (with its fastest tempo). It is kept under its
+   own key, which no settings change or new version of the app touches; the browser is asked to keep it for good. */
+let practice = normLog(store.get(LOG_KEY, null));
+let askedKeep = false;
+const LOG_STEP = 5;
+setInterval(() => {
+  if (!P.playing || P.paused || !song) return;
+  practice = normLog(store.get(LOG_KEY, null));   // another tab may have added to it
+  addTime(practice, { id: song.id, title: song.title, sec: LOG_STEP, bpm: tempo() });
+  store.set(LOG_KEY, practice);
+  if (!askedKeep) { askedKeep = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ } }
+  if (!$('logSheet').hidden) renderLog();
+}, LOG_STEP * 1000);
+const fmtMin = sec => { const m = Math.round(sec / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+function renderLog() {
+  practice = normLog(store.get(LOG_KEY, null));
+  const st = streak(practice), wk = lastDays(practice, 7), all = total(practice);
+  $('logStats').innerHTML = `<div class="st"><b>${st}</b><span>${st === 1 ? 'dia seguit' : 'dies seguits'}</span></div>`
+    + `<div class="st"><b>${fmtMin(wk)}</b><span>els darrers 7 dies</span></div><div class="st"><b>${fmtMin(all)}</b><span>en total</span></div>`;
+  const today = dayKey();
+  $('logCal').innerHTML = calendar(practice, 16).map(d => {
+    const l = d.future ? 'fut' : d.sec >= 1800 ? 'l3' : d.sec >= 600 ? 'l2' : d.sec >= 60 ? 'l1' : '';
+    return `<i class="${l}${d.key === today ? ' today' : ''}" title="${d.key}: ${fmtMin(d.sec)}"></i>`;
+  }).join('');
+  const top = topExercises(practice, 7);
+  $('logList').innerHTML = top.length ? top.slice(0, 12).map(x => `<div class="le"><span class="t">${esc(x.t || '—')}</span><span class="m">${fmtMin(x.sec)} · fins a ${x.bpm} bpm</span></div>`).join('')
+    : '<div class="empty">Encara no hi ha res aquesta setmana. Prem ▶ i comença!</div>';
+}
+function openLog() { renderLog(); $('logSheet').hidden = false; track('registre'); }
+$('logBtn').onclick = openLog;
+$('logClose').onclick = () => { $('logSheet').hidden = true; };
+$('logSheet').addEventListener('click', e => { if (e.target === $('logSheet')) $('logSheet').hidden = true; });
+$('logSave').onclick = () => {
+  const blob = new Blob([JSON.stringify(normLog(store.get(LOG_KEY, null)))], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `jazzdojo-registre-${dayKey()}.json`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('logFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const o = JSON.parse(await f.text());
+    if (!o || typeof o.days !== 'object') throw new Error('no');
+    practice = mergeLogs(store.get(LOG_KEY, null), o); store.set(LOG_KEY, practice); renderLog(); toast('Còpia recuperada i afegida al registre.');
+  } catch (err) { toast('Aquest fitxer no és una còpia del registre de JazzDojo.', true); }
+};
+
+/* ---------------- sharing an exercise ----------------
+   A link that carries the chords, the tempo and the arpeggio options. Whoever opens it gets the exercise added to their
+   list, with those options. */
+const EX_OPTS = ['degrees', 'len', 'source', 'order', 'change', 'every', 'laps', 'leadBeats', 'arpDur', 'countBars', 'reps'];
+function exLink() {
+  // the chords as short text («C^9 F^9 Bb7*0.5 …», *bars when not one bar), unless they carry anything else
+  const plain = song.events.every(e => Object.keys(e).every(k => k === 'label' || k === 'bars' || k === 'chord') && !/[\s*]/.test(e.label));
+  const ev = plain ? song.events.map(e => e.label + ((e.bars ?? 1) === 1 ? '' : '*' + e.bars)).join(' ') : song.events.map(e => { const o = { ...e }; delete o.chord; return o; });
+  const x = { t: song.title, e: ev, m: song.meter, b: tempo(), y: style(), k: song.key, l: song.level, g: song.goals };
+  const o = {}; EX_OPTS.forEach(k => { if (S[k] !== undefined) o[k] = S[k]; });
+  if (S.source === 'patterns') { const set = S.sets.find(z => z.id === S.setId) || S.sets[0]; o.set = { name: set.name, text: set.text }; }
+  return SHARE_BASE + '#ex=' + b64e(JSON.stringify({ v: 1, x, o }));
+}
+async function shareEx() {
+  if (!song || S.mode === 'substi') { toast('Es pot compartir un exercici de Digitacions.'); return; }
+  const url = exLink();
+  track('comparteix-exercici');
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: `JazzDojo · ${song.title}`, text: `Exercici de JazzDojo: «${song.title}»`, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Enllaç copiat. Qui l\'obri tindrà l\'exercici amb aquestes opcions.'); }
+  catch (e) { window.prompt('Copia aquest enllaç:', url); }
+}
+$('shareBtn').onclick = shareEx;
+function openSharedEx(code) {
+  let d;
+  try { d = JSON.parse(b64d(code)); } catch (e) { d = null; }
+  const x = d && d.x;
+  if (x && typeof x.e === 'string') x.e = x.e.trim().split(/\s+/).map(w => { const [label, bars] = w.split('*'); return { label, bars: bars ? +bars || 1 : 1 }; });
+  if (!x || !Array.isArray(x.e) || !x.e.length || !x.e.every(e => e && typeof e.label === 'string')) { toast('Aquest enllaç no porta cap exercici de JazzDojo.', true); return; }
+  if (S.mode === 'substi') $('modeSw').click();
+  const labels = x.e.map(e => e.label).join(' ');
+  let s = library.find(z => (z.mode || 'digi') === 'digi' && z.title === x.t && z.events.map(e => e.label).join(' ') === labels);
+  const isNew = !s;
+  if (!s) {
+    s = { id: uid(), title: String(x.t || 'Exercici compartit').slice(0, 120), events: x.e.map(e => ({ ...e })), meter: x.m || { num: 4, den: 4 },
+      bpm: +x.b || 120, style: x.y || 'swing', key: x.k || '', level: x.l || 'blanc', goals: Array.isArray(x.g) ? x.g : [], src: 'shared' };
+    library.unshift(s); saveLib();
+  }
+  const o = d.o || {};
+  EX_OPTS.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; });
+  if (o.set && o.set.text) {
+    let set = S.sets.find(z => z.text === o.set.text);
+    if (!set) { set = { id: 'set' + Date.now().toString(36), name: String(o.set.name || 'Compartit').slice(0, 40), text: String(o.set.text) }; S.sets.push(set); }
+    S.setId = set.id;
+  }
+  S.songPrefs[s.id] = Object.assign(S.songPrefs[s.id] || {}, { tempo: +x.b || undefined, style: x.y || undefined });
+  saveS(); arps.reset(); loadSong(s.id);
+  toast(isNew ? `Exercici «${s.title}» afegit a la teva llista.` : `Ja tenies «${s.title}»: l'he obert amb les opcions de l'enllaç.`);
+  track('obre-exercici-compartit');
 }
 /* Held upright (phones, tablets): the options tab hangs from the bottom edge of the big box and the options open under it. */
 {
   const pq = window.matchMedia('(orientation: portrait) and (max-width: 1100px) and (min-height: 701px)');
   const placeTab = () => {
     const tab = $('optsTab'), stage = document.querySelector('.stage');
-    if (pq.matches) { if (tab.previousElementSibling !== stage) stage.after(tab); }
+    if (pq.matches && !document.documentElement.classList.contains('substi')) { if (tab.parentElement !== stage) stage.append(tab); }
+    else if (pq.matches) { if (tab.previousElementSibling !== stage) stage.after(tab); }
     else if (tab.parentElement !== document.body) document.body.append(tab);
   };
   placeTab();
@@ -2016,20 +2215,32 @@ startI18n(LANG);
   // how far the big box may go up under the top bar while it stays put: just its title, never the arpeggios
   const lift = () => {
     const st = document.querySelector('.stage'), rows = $('rows');
-    const v = pq.matches && !document.documentElement.classList.contains('substi') ? Math.max(0, rows.offsetTop - 10) : 0;
+    const h = document.documentElement;
+    let v = pq.matches && !h.classList.contains('substi') && !h.classList.contains('optsopen') ? Math.max(0, rows.offsetTop - 2) : 0;
+    // with the options open the box pins exactly where it sits at the top of the page, so closing them never makes it jump
+    if (pq.matches && !h.classList.contains('substi') && h.classList.contains('optsopen')) {
+      const tph = parseFloat(getComputedStyle(h).getPropertyValue('--toph')) || 0;
+      v = -Math.max(0, document.querySelector('.layout').getBoundingClientRect().top + window.scrollY - tph);
+    }
     st.style.setProperty('--stagelift', v + 'px');
     const toph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
-    document.documentElement.style.setProperty('--pinned', (pq.matches ? toph + st.offsetHeight - v + 18 : 0) + 'px');
+    document.documentElement.style.setProperty('--pinned', (pq.matches ? toph + Math.ceil(st.getBoundingClientRect().height) - v + (document.documentElement.classList.contains('substi') ? 18 : 3) : 0) + 'px');
   };
   lift(); window.addEventListener('resize', lift);
   // "stuck": the big box has reached its pinned place while the page scrolls
   const stuck = () => {
     const st = document.querySelector('.stage');
-    const on = pq.matches && window.scrollY > 0 && st.getBoundingClientRect().top <= parseFloat(getComputedStyle(st).top) + 0.5;
+    const top = st.getBoundingClientRect().top;
+    const on = pq.matches && window.scrollY > 0 && top <= parseFloat(getComputedStyle(st).top) + 0.5;
     document.documentElement.classList.toggle('stuck', on);
+    // how much of the box is under the top bar: its round top corners are drawn at that edge, all the way through any scroll
+    const toph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toph')) || 0;
+    const cut = pq.matches ? Math.max(0, toph - top) : 0;
+    st.style.setProperty('--cut', cut + 'px');
+    document.documentElement.classList.toggle('cut', cut > 0.5);
   };
   window.addEventListener('scroll', stuck, { passive: true }); stuck();
-  new MutationObserver(lift).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { placeTab(); lift(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   if (window.ResizeObserver) new ResizeObserver(lift).observe(document.querySelector('.stage'));
 }
 /* Phone turned sideways: the exercise title (and, in substi, the sets button) move up into the top bar. */
@@ -2087,11 +2298,18 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && window.sel
     $('updBar').hidden = false;
   });
   // the rest of the sounds are cached for offline use later, when the page has what it needs
-  window.addEventListener('load', () => setTimeout(() => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage('warm')).catch(() => {}), 15000));
+  const warmUp = () => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage('warm')).catch(() => {});
+  window.addEventListener('load', () => setTimeout(warmUp, 15000));
+  window.addEventListener('online', () => setTimeout(warmUp, 3000));   // back online: finish saving what is missing
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data === 'offline-ready' && !S.offlineSaid) { S.offlineSaid = true; saveS(); toast('JazzDojo ja funciona sense connexió.'); }
+  });
 }
 window.__jd = { S, P, get seq() { return seq; }, arps, audio, get song() { return song; } };
 // opening a shared link: the set is added, and the sets sheet shows it
 {
+  const mx = /#ex=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (mx) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } openSharedEx(mx[1]); }
   const m = /#set=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (m) {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }

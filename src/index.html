@@ -281,6 +281,8 @@ html:not(.substi) .stage .subtools{display:none}
 .rows .tiles.active .t:first-child{color:var(--accent)}
 .rows .tiles.hidden-next .t{color:var(--line)}
 .progress{display:flex;gap:7px;flex-wrap:wrap;align-items:center;min-height:14px}
+/* the beat dots sit under the chords in a band of fixed height, so nothing moves when they appear or grow for the count-in */
+html:not(.substi) .stage .progress{height:28px;min-height:0;flex-wrap:nowrap;overflow:visible}
 .progress i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);display:block}
 .progress i.on{background:var(--accent);border-color:var(--accent)}
 .progress i.ci{border-color:var(--accent);width:24px;height:24px;border-width:3px;margin-block:-5px} /* count-in: bigger hollow accent dots that fill beat by beat (the margin keeps the layout from jumping) */
@@ -311,37 +313,68 @@ html:not(.substi) .stage .subtools{display:none}
 .chords.strip.vert .track{flex-direction:column;gap:4px}
 .chords.strip .c{transition:background .12s,border-color .12s}
 .chords .c{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
-.chords .c .n{font-size:clamp(34px,8vw,56px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chords .c .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chords .c.cur{border-color:var(--accent);background:var(--accent-soft)}
 /* a quieter look: no boxes, the chord that sounds is big with a red line beside it, the next ones smaller and grey */
-.chords{align-items:baseline;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;justify-content:start;column-gap:22px}
+.chords{align-items:baseline;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content;justify-content:start;column-gap:6px}
 /* each chord keeps the same room whatever its name, so the row does not jump about at every change */
-.chords .c .n{min-width:3.3em}
+.chords .c .n{min-width:2.45em}
+/* the three chords are as big as they can be up to a maximum, and always fit in the box */
+#help{container-type:inline-size;--chmax:clamp(40px,8.6vw,62px)}
+.chords .c .n,.chords .c:not(.cur) .n{font-size:min(var(--chmax), calc((100cqi - 30px) / 7.35))}
+@media (max-width:560px) and (orientation: portrait){ html:not(.substi) .stage{padding-left:12px;padding-right:12px} }
 .chords.chick{grid-template-columns:none}
-@media (min-width:700px) and (min-height:521px){ .chords .c.cur .n{font-size:clamp(48px, 6.5vw, 68px)} .chords .c:not(.cur) .n{font-size:clamp(32px, 4.4vw, 46px)} }
-.chords .c{border:0;border-left:3px solid transparent;border-radius:0;background:none;padding:2px 12px}
+@media (min-width:700px) and (min-height:521px){ #help{--chmax:clamp(56px, 8.4vw, 80px)} }
+@media (min-width:920px) and (min-height:521px) and (hover:hover) and (pointer:fine){ #help{--chmax:clamp(64px, 7.4vw, 94px)} }
+.chords .c{border:0;border-left:3px solid transparent;border-radius:0;background:none;padding:2px 5px}
 .chords .c.cur{background:none;border-left-color:var(--accent)}
 /* while it plays: the chord that is coming waits at the front, and is underlined on its first beat */
 .chords .c .n{text-decoration-line:underline;text-decoration-color:transparent;text-decoration-thickness:4px;text-underline-offset:8px;text-decoration-skip-ink:none;padding-bottom:10px}
 html.jdplaying .chords .c.cur.now .n{text-decoration-color:var(--accent);transition:text-decoration-color .12s ease-out}
 .chords .c[data-ci]:not(.cur):hover{border-left-color:var(--line)}
-.chords .c:not(.cur) .n{font-size:clamp(24px,6vw,38px)}
-@media (max-width:560px){ .chords{column-gap:4px;padding-right:22px} .chords .c{padding:2px 5px} .chords .c.cur .n{min-width:2.55em} .chords .c:not(.cur) .n{min-width:2.4em} .chords .c.cur .n{font-size:48px} .chords .c:not(.cur) .n{font-size:31px} }
+@media (max-width:560px){ .chords{column-gap:0;padding-right:0} #help{--chmax:44px} }
 @media (orientation: portrait) and (max-width: 1100px){ .chords{justify-content:center} .rows .tiles{justify-content:center} .progress{justify-content:center} }
 @media (orientation: portrait) and (max-width: 1100px) and (min-height: 701px){
   /* the big box stays on screen while you scroll down to the options: only its title goes up under the top bar */
   html:not(.substi) .stage{position:sticky;top:calc(var(--toph, 0px) - var(--stagelift, 0px));z-index:6}
   /* once it is pinned, a band of page colour round it, so nothing that scrolls under it shows at its edges */
-  html.stuck:not(.substi) .stage{box-shadow:0 0 0 16px var(--bg),0 8px 0 16px var(--bg)}
-  html:not(.substi) body .panel{border-top-left-radius:0;border-top-right-radius:0}
-  html:not(.substi) body .panel .tabs{border-radius:0}
+  html.stuck:not(.substi) .stage{box-shadow:0 -16px 0 0 var(--bg),-16px 0 0 0 var(--bg),16px 0 0 0 var(--bg),0 -16px 0 16px var(--bg)}
+  /* the options keep their round corners; their tab bar, pinned under the box, covers the little gap above it */
+  html:not(.substi) body .panel .tabs{border-radius:18px 18px 0 0}
+  /* round corners drawn on top: page colour outside the curve and the border line along it, so the edges look the same pinned or not */
+  html:not(.substi) body .panel .tabs::before{content:'';position:absolute;left:-1px;right:-1px;top:-4px;height:22px;pointer-events:none;z-index:2;
+    background:
+      radial-gradient(circle at 100% 100%, transparent 17px, var(--line) 17.4px, var(--line) 18px, var(--bg) 18.5px) 0 3px/18px 18px no-repeat,
+      radial-gradient(circle at 0 100%, transparent 17px, var(--line) 17.4px, var(--line) 18px, var(--bg) 18.5px) 100% 3px/18px 18px no-repeat,
+      linear-gradient(var(--line), var(--line)) 50% 3px/calc(100% - 36px) 1px no-repeat,
+      linear-gradient(var(--bg), var(--bg)) 0 0/100% 3px no-repeat}
+  html.cut:not(.substi) .stage::before{content:'';position:absolute;left:-1px;right:-1px;top:calc(var(--cut, 0px) - 1px);height:20px;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(circle at 100% 100%, transparent 19px, var(--line) 19.4px, var(--line) 20px, var(--bg) 20.5px) 0 0/20px 20px no-repeat,
+      radial-gradient(circle at 0 100%, transparent 19px, var(--line) 19.4px, var(--line) 20px, var(--bg) 20.5px) 100% 0/20px 20px no-repeat,
+      linear-gradient(var(--line), var(--line)) 50% 0/calc(100% - 40px) 1px no-repeat}
+  /* under the box, while the page scrolls: page colour in the gap down to the options and outside its bottom corners */
+  html.stuck:not(.substi) .stage::after{content:'';position:absolute;left:-1px;right:-1px;top:calc(100% - 19px);height:24px;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(circle at 100% 0, transparent 19px, var(--line) 19.4px, var(--line) 20px, var(--bg) 20.5px) 0 0/20px 20px no-repeat,
+      radial-gradient(circle at 0 0, transparent 19px, var(--line) 19.4px, var(--line) 20px, var(--bg) 20.5px) 100% 0/20px 20px no-repeat,
+      linear-gradient(var(--bg), var(--bg)) 0 20px/100% 4px no-repeat}
+  /* with the options open the exercise title folds away, so you only see it again once you close them */
+  html:not(.substi) .stage > #songBtn{max-height:140px;overflow:hidden;transition:max-height .3s cubic-bezier(.4,0,.2,1),opacity .2s,margin .3s cubic-bezier(.4,0,.2,1),padding .3s cubic-bezier(.4,0,.2,1)}
+  @media (max-width:600px){ html.optsflip:not(.substi) .stage > #songBtn{max-height:0;opacity:0;margin-bottom:-8px;padding-block:0} }
+  html.optsopen.optsclosing body .panel{animation:optsfall .3s cubic-bezier(.5,0,.75,.4) forwards}
+  @keyframes optsrise{from{transform:translateY(60vh)}}
+  @keyframes optsfall{to{transform:translateY(100vh)}}
+  @media (prefers-reduced-motion: reduce){ html:not(.substi) .stage > #songBtn{transition:none} html.optsopen.optsclosing body .panel{animation:none} }
   html body .panel{position:relative;z-index:1}
   html:not(.substi) body .panel .tabs{--tabtop:var(--pinned, 0px)}
   html:not(.substi) body .panel .strtools{top:calc(var(--pinned, 0px) + var(--tabsh, 52px) + 6px)}
   /* the eye is small, at the side, level with the chords */
   .stagebtns{display:contents}
   .helpbtn.icon .ico{width:18px;height:18px}
-  html:not(.substi) .stage{padding-bottom:22px}
+  html:not(.substi) .stage{padding-bottom:10px}
+  /* the little head row (count-in, «chord change») takes no room of its own: it floats over the top of the arpeggios */
+  html:not(.substi) .stagehead{margin-bottom:-34px;position:relative;z-index:1;pointer-events:none}
   .progress{justify-content:center}
 }
 .chords .c[data-ci]{cursor:pointer;transition:border-color .15s,background .15s}
@@ -520,7 +553,7 @@ html:not(.loopoff) .reps{opacity:.45}
   .top .exchev{width:16px;height:16px}
   html.substi .top .setsbtn{position:static;flex:none;max-width:9em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
   .layout{grid-template-columns:1fr;max-width:none;gap:0}
-  .stage{border:0;background:transparent;padding:0 46px 0 0;min-height:calc(100vh - 128px - env(safe-area-inset-bottom, 0px));
+  .stage{border:0;background:transparent;padding:0 46px;min-height:calc(100vh - 128px - env(safe-area-inset-bottom, 0px));
     display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-content:center;justify-items:center}
   .stage > *{grid-column:1}
   .rows{gap:0;justify-self:stretch;width:100%}
@@ -534,13 +567,17 @@ html:not(.loopoff) .reps{opacity:.45}
   .stagebtns .listen{display:none}   /* no rhythm picker sideways */
   /* (trial) the beat dots on top, the arpeggios, and the chords in a row underneath */
   .stage{position:relative}
-  .stage .progress{order:-1;justify-content:center;min-height:12px;margin-bottom:2px}
+  .stage .progress{justify-content:center}
   .rows .tiles,.rows.r2 .tiles{font-size:min(30vh, 12vw, calc(100cqi / var(--w, 3.74)))}
-  .help{justify-self:center;width:auto;min-width:min(70vw, 520px);background:none;border:0;padding:0 40px 0 0;gap:2px;margin:0}
+  .help{justify-self:center;width:auto;min-width:min(70vw, 520px);background:none;border:0;padding:0;gap:2px;margin:0}
   .chords{justify-content:center;touch-action:pan-y}
   .chords .c .eyebrow{display:none}
-  .chords .c .n{font-size:min(13vh, 46px);line-height:1.1}
-  .chords .c:not(.cur) .n{font-size:min(9vh, 32px)}
+  #help{--chmax:min(14.5vh, 52px);width:min(86vw, 640px)}
+}
+/* big phones on their side: there is room for bigger chords */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 880px){
+  #help{--chmax:min(15.5vh, 64px)}
+  .chords .c .n{line-height:1.1}
   .helpfoot .chicken{display:none}
   .stagebtns{display:contents}
   .helpbtn.icon .ico{width:18px;height:18px}
@@ -574,10 +611,23 @@ html:not(.loopoff) .reps{opacity:.45}
 
 /* the arpeggios and the chords sit close together, so there is more room under them; the eye is small, in the corner */
 html:not(.substi) .stage{gap:8px}
-html:not(.substi) .stage .progress{min-height:12px}
 .stagebtns{display:contents}
 #help{position:relative}
-.helpbtn.icon{position:absolute;right:0;top:0;padding:5px 6px;z-index:2}
+.helpbtn.icon{position:absolute;right:0;top:-30px;padding:5px 6px;z-index:2}
+#help.off .helpbtn.icon{top:0}
+/* on touch screens (phones, tablets) the eye sits under the chords, on the right */
+@media (hover:none) and (pointer:coarse), (any-pointer:coarse), (max-width:1100px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px){
+  html .helpbtn.icon{top:auto;bottom:-16px}
+  html:not(.substi) .stage .progress{height:24px}
+  html #help.off .helpbtn.icon{bottom:auto;top:0}
+}
+/* phones held upright: big arpeggios across the width, and the chords closer together but as wide as them */
+@media (max-width:560px) and (orientation: portrait){
+  html:not(.substi) .rows .tiles{font-size:calc(100cqi / var(--w, 3.74))}
+  #help{--chmax:52px}
+  .chords .c .n,.chords .c:not(.cur) .n{min-width:2.3em;font-size:min(var(--chmax), calc((100cqi - 24px) / 6.9))}
+  .chords .c{padding:2px 4px}
+}
 #help.off{min-height:32px}
 #help.off .chords,#help.off .helpfoot{display:none}
 .helpbtn.icon .ico{width:18px;height:18px}
@@ -585,10 +635,12 @@ html:not(.substi) .stage .progress{min-height:12px}
 @media (orientation: portrait) and (max-height: 700px){
   html:not(.substi) .rows .tiles{font-size:calc(100cqi / var(--w, 3.74))}
 }
-@media (max-width:340px){ .chords .c.cur .n{font-size:40px} .chords .c:not(.cur) .n{font-size:26px} }
-@media (max-width:380px){ .chords .c.cur .n{min-width:2.35em} .chords .c:not(.cur) .n{min-width:2.2em} .chords .c{padding:2px 4px} }
+
+@media (max-width:380px){ #help{--chmax:40px} }
 
 
+@keyframes optsdrop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ html.optsopen .panel{animation:none!important} }
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(8,6,4,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 @media (min-width:760px){ .scrim{align-items:center} }
@@ -651,8 +703,10 @@ html:not(.substi) .stage .progress{min-height:12px}
   html .panel .pane{padding:10px 12px;gap:10px}
   html .panel .field{gap:6px}
   html.optsopen .optstab{right:min(42vw, 330px);top:auto;bottom:calc(var(--transh, 70px) + 8px);transform:none;height:44px;width:30px}
-  html.optsopen .stage{padding-right:calc(min(42vw, 330px) + 8px)}
-  html.optsopen .stage .help{display:none}
+  html.optsopen .stage{padding-right:min(42vw, 330px);grid-template-columns:minmax(0,1fr);column-gap:0}
+  /* the digits and the chords are centred in the room left of the options */
+  html.optsopen .stage #help{width:100%;min-width:0;justify-self:stretch}
+  html.optsopen .stage .rows .tiles{justify-content:center}
 }
 @media (max-width:919px) and (prefers-reduced-motion: reduce), (orientation: landscape) and (max-height: 520px) and (prefers-reduced-motion: reduce){ .panel,.optstab,.optstab svg{transition:none} }
 /* phones and tablets held upright: the options open under the big box, in the page, from a tab on its bottom edge,
@@ -663,14 +717,31 @@ html:not(.substi) .stage .progress{min-height:12px}
   .stagebtns{justify-content:center}
   html .panel{position:static;transform:none;visibility:visible;transition:none;display:none;width:auto;height:auto;max-height:none;overflow:visible;
     top:auto;bottom:auto;left:auto;right:auto;border-radius:18px;border:1px solid var(--line);box-shadow:none;margin-top:-6px}
-  html.optsopen .panel{display:block}
+  html.optsopen .panel{display:block;animation:optsrise .3s cubic-bezier(.2,.8,.25,1)}
   html .panel .subform{flex-wrap:nowrap}
   html .panel .subform > button{flex:none;height:auto}
-  html .optstab{position:relative;z-index:5;top:auto;bottom:auto;left:auto;right:auto;transform:none;justify-self:center;margin-top:-17px;
-    width:64px;height:24px;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;box-shadow:0 4px 10px rgba(0,0,0,.08);transition:none}
+  /* the options tab hangs from the bottom edge of the big box; once open it flips up inside the box, so it stays at hand while the page scrolls */
+  html .optstab{display:flex;align-items:center;justify-content:center;position:relative;z-index:5;top:auto;bottom:auto;left:auto;right:auto;transform:none;justify-self:center;margin-top:-17px;
+    width:64px;height:24px;padding:0;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;background:var(--surface);color:var(--accent);box-shadow:0 4px 10px rgba(0,0,0,.08);transition:none}
   html.optsopen .optstab{right:auto}
-  html .optstab svg{transform:rotate(-90deg)}
-  html.optsopen .optstab svg{transform:rotate(90deg)}
+  html .optstab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transform:rotate(-90deg);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+  html .optstab[aria-expanded="true"] svg{transform:rotate(90deg)}
+  html .optstab[aria-expanded="false"] svg{transform:rotate(-90deg)}
+  html:not(.substi) .stage > .optstab{position:absolute;left:50%;top:calc(100% - 1px);margin:0;translate:-50% 0;height:22px;
+    transition:translate .3s cubic-bezier(.4,0,.2,1),border-radius .3s,box-shadow .3s,background .3s}
+  html:not(.substi) .stage > .optstab[aria-expanded="true"]{translate:-50% -17px;height:18px;border-top:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:none;background:var(--surface-2)}
+  /* the open options reach down to the transport, so the page can always scroll far enough to pin the big box */
+  html.optsopen:not(.substi) body .panel{margin-top:-13px}
+  html:not(.substi) .layout > .stage{align-self:start}
+  /* room for the flipped tab under the beat dots */
+  html.optsflip:not(.substi) .stage{padding-bottom:20px}
+  html.optsflip:not(.substi) #help:not(.off) .helpbtn.icon{bottom:-6px}
+  /* with the options open everything under the chords is tighter: a lower dot band and small count-in dots */
+  html.optsflip:not(.substi) .stage .progress{height:16px;margin-top:-30px}
+  html.optsflip:not(.substi) .stage .progress i{width:11px;height:11px}
+  html.optsflip:not(.substi) .stage .progress i.ci{width:14px;height:14px;border-width:2px;margin-block:0}
+  html.optsflip:not(.substi) .stage .progress:has(i.ci){gap:8px}
+  @media (prefers-reduced-motion: reduce){ html .optstab,html .optstab svg{transition:none} }
 }
 .primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:11px 18px;font-weight:700}
 .secondary{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 16px;font-weight:600}
@@ -684,6 +755,64 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
 .about{font-size:13px;color:var(--muted)}
 .about a{color:inherit}
 .about p{margin:0 0 4px}
+
+/* the substitution tools that move up into the top bar (phone on its side) are for substi mode only */
+html:not(.substi) header.top .subtools,html:not(.substi) header.top .setsbtn{display:none!important}
+/* ---- the eye: all chords → every other chord blurred → no chords; the icon shows what the next tap does ---- */
+html .helpbtn.icon[data-hl] .ico{display:none}
+html .helpbtn.icon[data-hl="0"] .eyehalf,html .helpbtn.icon[data-hl="1"] .eyeoff,html .helpbtn.icon[data-hl="2"] .eyeon{display:block}
+.chords .c.bl .n{filter:blur(8px)}
+/* the stage-mode button sits just left of the eye */
+html #help #sceneBtn{right:40px}
+html.substi #sceneBtn{display:none}
+/* swiping the digits to another chord: a little push in that direction */
+@keyframes swl{from{transform:translateX(28px);opacity:.4}}
+@keyframes swr{from{transform:translateX(-28px);opacity:.4}}
+.rows.swl{animation:swl .22s cubic-bezier(.2,.8,.25,1)}
+.rows.swr{animation:swr .22s cubic-bezier(.2,.8,.25,1)}
+#rows{touch-action:pan-y}
+@media (prefers-reduced-motion: reduce){ .rows.swl,.rows.swr{animation:none} }
+/* ---- header: the practice log and sharing; under 1100px wide they go in the «⋯» menu (and «Bug?» loses its word) ---- */
+.hdrx{display:none}
+@media (min-width:1101px){ .top .hdrx{display:inline-flex} }
+@media (max-width:1100px){ .morewrap{display:block} .top #bugBtn .howtxt{display:none} .top #bugBtn{width:42px;padding:0} }
+/* ---- stage mode: only the digits and the chords, as big as the screen allows ---- */
+#sceneX{display:none}
+html.scene header.top,html.scene .panel,html.scene .optstab,html.scene .transport,html.scene #songBtn,html.scene #setsBtn,
+html.scene .helpbtn.icon,html.scene .subtools,html.scene .updbar,html.scene #updBar{display:none!important}
+html.scene,html.scene body{overflow:hidden}
+html.scene .layout{display:block!important;max-width:none;margin:0;padding:0}
+html.scene .stage{position:fixed!important;inset:0!important;top:0!important;z-index:45;margin:0;border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:var(--bg)!important;padding:max(20px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px))!important;
+  display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:3vh;min-height:0!important;max-height:none!important;width:100vw!important;height:100vh!important;height:100dvh!important;box-sizing:border-box}
+html.scene .stage::before,html.scene .stage::after{display:none!important}
+html.scene .stagehead{margin:0!important;position:absolute;top:max(14px, env(safe-area-inset-top, 0px));left:24px;right:70px}
+html.scene .rows{width:100%;justify-self:auto}
+html.scene .rows .tiles,html.scene .rows.r2 .tiles,html.scene .rows.r4 .tiles{font-size:min(38vh, calc(100cqi / var(--w, 3.74)))!important;justify-content:center;line-height:1}
+html.scene #help{width:min(100%, 1100px)!important;min-width:0!important;margin:0 auto!important;padding:0!important;--chmax:min(14vh, 120px)!important}
+html.scene .chords .c .n,html.scene .chords .c:not(.cur) .n{font-size:min(var(--chmax), calc((100cqi - 30px) / 7.35))!important}
+html.scene .chords{justify-content:center}
+html.scene .stage .progress{justify-content:center;margin:0!important}
+html.scene #sceneX{display:flex;position:fixed;z-index:46;top:max(12px, env(safe-area-inset-top, 0px));right:max(12px, env(safe-area-inset-right, 0px));width:42px;height:42px;padding:0;justify-content:center;opacity:.7}
+html.scene #sceneX:hover{opacity:1}
+/* ---- the practice log ---- */
+.logstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.logstats .st{background:var(--surface-2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.logstats .st b{font-size:30px;line-height:1.05;font-weight:700}
+.logstats .st span{font-size:13px;color:var(--muted)}
+.logcal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px;justify-content:start;overflow-x:auto;padding-bottom:2px}
+.logcal i{width:15px;height:15px;border-radius:4px;background:var(--surface-2);display:block}
+.logcal i.l1{background:color-mix(in srgb, var(--accent) 30%, var(--surface-2))}
+.logcal i.l2{background:color-mix(in srgb, var(--accent) 60%, var(--surface-2))}
+.logcal i.l3{background:var(--accent)}
+.logcal i.fut{background:transparent}
+.logcal i.today{outline:2px solid var(--ink);outline-offset:1px}
+.loglist{display:flex;flex-direction:column;gap:6px}
+.loglist .le{display:flex;gap:10px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.loglist .le .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loglist .le .m{flex:none;color:var(--muted);font-size:14px}
+.loglist .empty{color:var(--muted);font-size:14px}
+@media (max-width:440px){ .logstats .st b{font-size:24px} .logstats .st{padding:10px} }
 </style>
 <!--BODY-->
 <header class="top">
@@ -697,6 +826,8 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     <div class="langmenu tpmenu" id="tpMenu" role="menu" hidden></div></div>
   <div class="langwrap"><button class="pill round" id="langBtn" aria-label="Canvia l'idioma" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2M5.5 5c.8 3.3 3 6 6.5 7.5M10.5 5c-.8 3.6-3.4 6.8-7.5 8.5M12.5 21l4.5-10 4.5 10M14 17.5h6"/></svg></button>
     <div class="langmenu" id="langMenu" role="menu" hidden></div></div>
+  <button class="pill round hdrx" id="logBtn" aria-label="Registre d'estudi" title="Registre d'estudi"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h1.5M11.25 14h1.5M14.5 14h1.5M8 17h1.5M11.25 17h1.5"/></svg></button>
+  <button class="pill round hdrx" id="shareBtn" aria-label="Comparteix l'exercici" title="Comparteix l'exercici"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7.5l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
   <div class="morewrap"><button class="pill round" id="moreBtn" aria-label="Més opcions" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></button>
     <div class="langmenu moremenu" id="moreMenu" role="menu" hidden></div></div>
   <button class="pill round" id="themeBtn" aria-label="Canvia el tema"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
@@ -713,14 +844,15 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     <div class="rows" id="rows" aria-live="polite"></div>
     <div class="subtools"><button class="pill" id="subHideBtn" aria-pressed="false" aria-label="Amaga les substitucions (tecla A)" title="Amaga les substitucions (tecla A)"><svg class="ico" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4 20 20 4"/></svg></button><button class="pill" id="subEditBtn" aria-pressed="false" aria-label="Edita els acords (tecla E)" title="Edita els acords (tecla E)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
     <div class="subwrap" id="subWrap"><div class="score subs" id="subGrid"></div></div>
-    <div id="progress" class="progress" aria-hidden="true"></div>
     <div class="stagebtns">
     </div>
     <div class="help" id="help">
-      <button class="helpbtn icon" id="helpBtn" aria-pressed="true" aria-label="Amaga els acords" title="Amaga els acords (A)"><svg class="ico eyeoff" viewBox="0 0 24 24"><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg><svg class="ico eyeon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="helpbtn icon" id="helpBtn" data-hl="0" aria-pressed="true" aria-label="Esborrona la meitat dels acords" title="Esborrona la meitat dels acords (A)"><svg class="ico eyehalf" viewBox="0 0 24 24"><path d="M2 13s3-7 10-7 10 7 10 7"/><path d="M2 13h20"/><path d="M9 13a3 3 0 0 1 6 0"/><path d="M5 17.5h2.5M10.75 19h2.5M16.5 17.5H19"/></svg><svg class="ico eyeoff" viewBox="0 0 24 24"><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg><svg class="ico eyeon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="helpbtn icon scenebtn" id="sceneBtn" aria-label="Mode escenari" title="Mode escenari (F)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="chords" id="chordView"></div>
       <div class="helpfoot"><div class="where" id="whereLbl" hidden></div></div>
     </div>
+    <div id="progress" class="progress" aria-hidden="true"></div>
   </section>
 
   <aside class="panel">
@@ -897,6 +1029,18 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
     <div class="exlist" id="setList"></div>
   </div>
 </div>
+<button class="pill round" id="sceneX" aria-label="Surt del mode escenari" title="Surt del mode escenari (Esc)"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<div class="scrim" id="logSheet" hidden>
+  <div class="sheet how" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+    <div class="sheethead"><h2 id="logTitle">Registre d'estudi</h2><button class="secondary" id="logClose">Tanca</button></div>
+    <div class="logstats" id="logStats"></div>
+    <div class="logcal" id="logCal" aria-hidden="true"></div>
+    <h3>Aquesta setmana</h3>
+    <div class="loglist" id="logList"></div>
+    <p class="fieldhint">Es compta el temps que l'exercici sona. El registre es guarda en aquest dispositiu i les actualitzacions de l'app no l'esborren. Si vols, en pots desar una còpia.</p>
+    <div class="row"><button class="secondary" id="logSave">Desa una còpia</button><label class="secondary filebtn">Recupera una còpia<input type="file" id="logFile" accept=".json,application/json" hidden></label></div>
+  </div>
+</div>
 <div class="scrim" id="bugSheet" hidden>
   <div class="sheet how" role="dialog" aria-modal="true" aria-labelledby="bugTitle">
     <div class="sheethead"><h2 id="bugTitle">Has trobat un bug?</h2><button class="secondary" id="bugClose">Tanca</button></div>
@@ -919,7 +1063,8 @@ ol.steps{margin:0;padding-left:20px;font-size:14px;color:var(--muted)}
         <li>A Arpegis tries quins graus surten i quan canvien. A Mix, l'estil, els instruments, el volum i el compte d'entrada.</li>
         <li>A Acords tens la partitura: toca un acord i el botó ▶ que hi apareix per començar des d'allà, o mantén-lo premut i arrossega per fer un bucle.</li>
       </ol>
-      <p class="howkeys">Tecles: espai per tocar o fer pausa, A per mostrar l'acord, E per editar els acords, Esc per aturar (i treure el bucle), fletxes amunt i avall per canviar el tempo.</p>
+      <p class="howkeys">Al digitat: doble toc per tocar o fer pausa, i llisca a esquerra o dreta per anar a l'acord següent o a l'anterior. L'ull fa tres passos: esborrona un acord sí i un no, els amaga tots i els torna a mostrar. El botó del costat obre el mode escenari, amb només el digitat i els acords.</p>
+      <p class="howkeys">Tecles: espai per tocar o fer pausa, A per a l'ull, F per al mode escenari, fletxes esquerra i dreta per canviar d'acord, E per editar els acords, Esc per aturar (i treure el bucle), fletxes amunt i avall per canviar el tempo.</p>
     </div>
     <div class="howsub">
       <p class="howlead">El mode substitucions serveix per aprendre a substituir acords dins dels ii–V–I. La partitura mostra cada acord i, a sota en daurat, la substitució que has de tocar.</p>
