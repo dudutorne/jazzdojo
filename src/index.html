@@ -30,7 +30,7 @@
 html,body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.4;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
-  padding-block:env(safe-area-inset-top, 0px) calc(104px + env(safe-area-inset-bottom, 0px));-webkit-tap-highlight-color:transparent}
+  padding-block:0 calc(104px + env(safe-area-inset-bottom, 0px));-webkit-tap-highlight-color:transparent}   /* the top bar already keeps clear of the status bar */
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -613,8 +613,8 @@ html:not(.loopoff) .reps{opacity:.45}
 html:not(.substi) .stage{gap:8px}
 .stagebtns{display:contents}
 #help{position:relative}
-.helpbtn.icon{position:absolute;right:0;top:-30px;padding:5px 6px;z-index:2}
-#help.off .helpbtn.icon{top:0}
+.helpbtn.icon{position:absolute;right:0;top:auto;bottom:-16px;padding:5px 6px;z-index:2}   /* under the chords, on the right (every screen) */
+#help.off .helpbtn.icon{bottom:auto;top:0}
 /* on touch screens (phones, tablets) the eye sits under the chords, on the right */
 @media (hover:none) and (pointer:coarse), (any-pointer:coarse), (max-width:1100px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px){
   html .helpbtn.icon{top:auto;bottom:-16px}
@@ -847,7 +847,7 @@ html.scene #sceneX:hover{opacity:1}
     <div class="stagebtns">
     </div>
     <div class="help" id="help">
-      <button class="helpbtn icon" id="helpBtn" data-hl="0" aria-pressed="true" aria-label="Esborrona la meitat dels acords" title="Esborrona la meitat dels acords (A)"><svg class="ico eyehalf" viewBox="0 0 24 24"><path d="M2 13s3-7 10-7 10 7 10 7"/><path d="M2 13h20"/><path d="M9 13a3 3 0 0 1 6 0"/><path d="M5 17.5h2.5M10.75 19h2.5M16.5 17.5H19"/></svg><svg class="ico eyeoff" viewBox="0 0 24 24"><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg><svg class="ico eyeon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="helpbtn icon" id="helpBtn" data-hl="0" aria-pressed="true" aria-label="Esborrona la meitat dels acords" title="Esborrona la meitat dels acords (A)"><svg class="ico eyehalf" viewBox="0 0 24 24"><path d="M12 5C5 5 2 12 2 12s3 7 10 7"/><path d="M12 9a3 3 0 0 0 0 6"/><path d="M12 5c7 0 10 7 10 7s-3 7-10 7M12 9a3 3 0 0 1 0 6" opacity=".3"/></svg><svg class="ico eyeoff" viewBox="0 0 24 24"><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg><svg class="ico eyeon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button class="helpbtn icon scenebtn" id="sceneBtn" aria-label="Mode escenari" title="Mode escenari (F)"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <div class="chords" id="chordView"></div>
       <div class="helpfoot"><div class="where" id="whereLbl" hidden></div></div>
